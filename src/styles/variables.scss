@@ -1,0 +1,80 @@
+// ============================================================
+// 全局样式变量定义
+// 配色方案：米白底 + 墨绿主色 + 鎏金点缀 + 亮绿辅色
+// 字体：思源宋体(标题) + 思源黑体(正文)
+// ============================================================
+
+// ---------- 主色板 ----------
+$color-primary: #2d5a3d; // 墨绿（主色，生态+庄重）
+$color-primary-dark: #1a3c2e; // 深墨绿（悬停/强调）
+$color-primary-light: #4a7c5e; // 中绿
+$color-accent: #5a9b6e; // 亮绿（科技生态感）
+$color-gold: #c9a961; // 鎏金（法治庄重点缀）
+$color-gold-dark: #a8893f; // 深鎏金
+
+// ---------- 背景色 ----------
+$color-bg: #f8f6f0; // 米白底（主背景）
+$color-bg-white: #ffffff; // 纯白
+$color-bg-alt: #f0ede4; // 略深米白（区块分隔）
+$color-bg-mask: rgba(26, 60, 46, 0.45); // 轮播遮罩
+
+// ---------- 文字色 ----------
+$color-text: #1a1a1a; // 主文字
+$color-text-regular: #4a4a4a; // 常规文字
+$color-text-light: #7a7a7a; // 次要文字
+$color-text-on-dark: #f8f6f0; // 深色背景上的文字
+$color-text-gold: #c9a961; // 鎏金文字
+
+// ---------- 边框/分割线 ----------
+$color-border: #e5e0d4; // 米色边框
+$color-border-light: #efebe2;
+
+// ---------- 字体族 ----------
+$font-serif: 'Noto Serif SC', 'Source Han Serif SC', '思源宋体', 'STSong', serif; // 标题用宋体
+$font-sans: 'Noto Sans SC', 'Source Han Sans SC', '思源黑体', 'Microsoft YaHei', sans-serif; // 正文用黑体
+
+// ---------- 字号 ----------
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-base: 16px;
+$font-size-lg: 18px;
+$font-size-xl: 22px;
+$font-size-2xl: 28px;
+$font-size-3xl: 36px;
+$font-size-4xl: 48px;
+
+// ---------- 间距 ----------
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 40px;
+$spacing-2xl: 64px;
+
+// ---------- 圆角 ----------
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+
+// ---------- 阴影 ----------
+$shadow-sm: 0 2px 8px rgba(26, 60, 46, 0.06);
+$shadow-md: 0 4px 16px rgba(26, 60, 46, 0.1);
+$shadow-lg: 0 8px 32px rgba(26, 60, 46, 0.15);
+
+// ---------- 导航栏 ----------
+$navbar-height: 72px;
+$navbar-height-mobile: 60px;
+
+// ---------- 轮播 ----------
+$carousel-height: 900px; // 1920×900 比例
+
+// ---------- 过渡时长 ----------
+$transition-fast: 0.2s ease;
+$transition-base: 0.3s ease;
+$transition-slow: 0.6s ease;
+
+// ---------- 断点 ----------
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 发展历程占位图：时间轴风格 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 900" width="1920" height="900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="histBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a3c2e" />
+      <stop offset="100%" stop-color="#2d5a3d" />
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="900" fill="url(#histBg)" />
+
+  <!-- 时间轴主线 -->
+  <line x1="200" y1="450" x2="1720" y2="450" stroke="#c9a961" stroke-width="2" opacity="0.6" />
+
+  <!-- 时间节点 -->
+  <g font-family="'Noto Sans SC', sans-serif" fill="#f8f6f0">
+    <g transform="translate(420,450)">
+      <circle r="12" fill="#c9a961" />
+      <circle r="6" fill="#1a3c2e" />
+      <text y="-40" text-anchor="middle" font-size="26" font-weight="700" fill="#c9a961">2018</text>
+      <text y="60" text-anchor="middle" font-size="16">立法启动</text>
+    </g>
+    <g transform="translate(760,450)">
+      <circle r="12" fill="#c9a961" />
+      <circle r="6" fill="#1a3c2e" />
+      <text y="-40" text-anchor="middle" font-size="26" font-weight="700" fill="#c9a961">2020</text>
+      <text y="60" text-anchor="middle" font-size="16">草案研讨</text>
+    </g>
+    <g transform="translate(1100,450)">
+      <circle r="12" fill="#c9a961" />
+      <circle r="6" fill="#1a3c2e" />
+      <text y="-40" text-anchor="middle" font-size="26" font-weight="700" fill="#c9a961">2023</text>
+      <text y="60" text-anchor="middle" font-size="16">体系完善</text>
+    </g>
+    <g transform="translate(1440,450)">
+      <circle r="14" fill="#5a9b6e" />
+      <circle r="7" fill="#1a3c2e" />
+      <text y="-40" text-anchor="middle" font-size="26" font-weight="700" fill="#5a9b6e">2026</text>
+      <text y="60" text-anchor="middle" font-size="16">数字传播</text>
+    </g>
+  </g>
+
+  <!-- 标题 -->
+  <text x="960" y="200" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="52" font-weight="700" fill="#f8f6f0" letter-spacing="6">生态法典发展历程</text>
+  <line x1="860" y1="240" x2="1060" y2="240" stroke="#c9a961" stroke-width="1.5" />
+</svg>

@@ -1,0 +1,76 @@
+// ============================================================
+// 响应式 Mixin
+// 移动优先：响应式优先方案
+// ============================================================
+@use './variables.scss' as *;
+
+// 小屏及以上（≥640px）
+@mixin sm-up {
+  @media (min-width: $breakpoint-sm) {
+    @content;
+  }
+}
+
+// 平板及以上（≥768px）
+@mixin md-up {
+  @media (min-width: $breakpoint-md) {
+    @content;
+  }
+}
+
+// 桌面及以上（≥1024px）
+@mixin lg-up {
+  @media (min-width: $breakpoint-lg) {
+    @content;
+  }
+}
+
+// 大桌面及以上（≥1280px）
+@mixin xl-up {
+  @media (min-width: $breakpoint-xl) {
+    @content;
+  }
+}
+
+// 仅移动端（<768px）
+@mixin mobile-only {
+  @media (max-width: ($breakpoint-md - 1px)) {
+    @content;
+  }
+}
+
+// 仅桌面端（≥1024px）
+@mixin desktop-only {
+  @media (min-width: $breakpoint-lg) {
+    @content;
+  }
+}
+
+// 文本省略（单行）
+@mixin text-ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 文本省略（多行）
+@mixin text-ellipsis-multi($lines: 2) {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $lines;
+}
+
+// flex 居中
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// flex 两端对齐
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

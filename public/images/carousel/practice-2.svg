@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 三下乡实践占位图2：生态调研在行动 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 900" width="1920" height="900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="p2Bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a3c2e" />
+      <stop offset="100%" stop-color="#2d5a3d" />
+    </linearGradient>
+    <linearGradient id="water" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5a9b6e" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#2d5a3d" />
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="900" fill="url(#p2Bg)" />
+
+  <!-- 水波纹 (调研水域) -->
+  <ellipse cx="960" cy="600" rx="700" ry="120" fill="url(#water)" opacity="0.6" />
+  <ellipse cx="960" cy="600" rx="500" ry="80" fill="#5a9b6e" opacity="0.3" />
+
+  <!-- 水波线条 -->
+  <g stroke="#c9a961" stroke-width="1.5" fill="none" opacity="0.4">
+    <path d="M400 580 Q 500 570 600 580 T 800 580" />
+    <path d="M1100 620 Q 1200 610 1300 620 T 1500 620" />
+    <path d="M500 640 Q 600 630 700 640 T 900 640" />
+  </g>
+
+  <!-- 大树剪影 (左) -->
+  <g transform="translate(280,520)" fill="#0f2a1f" opacity="0.85">
+    <rect x="-8" y="0" width="16" height="120" />
+    <circle cx="0" cy="-30" r="70" />
+    <circle cx="-40" cy="-10" r="50" />
+    <circle cx="40" cy="-10" r="50" />
+  </g>
+  <!-- 大树剪影 (右) -->
+  <g transform="translate(1640,540)" fill="#0f2a1f" opacity="0.85">
+    <rect x="-8" y="0" width="16" height="100" />
+    <circle cx="0" cy="-25" r="60" />
+    <circle cx="-35" cy="-5" r="42" />
+    <circle cx="35" cy="-5" r="42" />
+  </g>
+
+  <!-- 放大镜图标 (调研象征) -->
+  <g transform="translate(960,360)" opacity="0.9">
+    <circle r="60" fill="none" stroke="#c9a961" stroke-width="6" />
+    <line x1="42" y1="42" x2="80" y2="80" stroke="#c9a961" stroke-width="8" stroke-linecap="round" />
+    <path d="M-25 -10 C -10 -20, 10 -20, 25 -10 C 20 5, 5 15, 0 25 C -5 15, -20 5, -25 -10 Z" fill="#5a9b6e" opacity="0.6" />
+  </g>
+
+  <!-- 标题 -->
+  <text x="960" y="800" text-anchor="middle" font-family="'Noto Serif SC', serif" font-size="48" font-weight="700" fill="#f8f6f0" letter-spacing="4">生态文明实践展示</text>
+</svg>
