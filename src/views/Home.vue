@@ -71,16 +71,16 @@ const cards = [
     `
   },
   {
-    path: '/about',
-    title: '关于我们',
-    desc: '了解平台建设背景、团队构成与发展规划',
+    path: '/diy',
+    title: 'DIY生态瓶',
+    desc: '选择材料组合专属生态瓶，体验微观生态循环',
     icon: `
       <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-        <circle cx="24" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M12 38 C 12 30, 18 26, 24 26 C 30 26, 36 30, 36 38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        <circle cx="34" cy="36" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-        <line x1="34" y1="32" x2="34" y2="38" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        <line x1="34" y1="36" x2="38" y2="36" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d="M18 6 L 30 6 L 30 12 L 34 18 L 34 38 C 34 41, 32 42, 30 42 L 18 42 C 16 42, 14 41, 14 38 L 14 18 L 18 12 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <path d="M14 28 C 18 26, 22 30, 26 28 C 30 26, 32 30, 34 28" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="20" cy="34" r="1.5" fill="currentColor" />
+        <circle cx="26" cy="36" r="1.5" fill="currentColor" />
+        <path d="M22 22 C 21 24, 22 26, 24 26 C 26 26, 27 24, 26 22" fill="none" stroke="currentColor" stroke-width="1.5" />
       </svg>
     `
   }

@@ -22,7 +22,7 @@ const routes = [
   {
     path: '/history',
     name: 'History',
-    component: () => import('@/views/Placeholder.vue'),
+    component: () => import('@/views/History.vue'),
     meta: { title: '发展历程' }
   },
   {
@@ -43,6 +43,13 @@ const routes = [
     name: 'Education',
     component: () => import('@/views/Placeholder.vue'),
     meta: { title: '科普教育' }
+  },
+  {
+    // ★ DIY生态瓶：交互工具页
+    path: '/diy',
+    name: 'DiyBottle',
+    component: () => import('@/views/DiyBottle.vue'),
+    meta: { title: 'DIY生态瓶' }
   },
   {
     path: '/about',

@@ -10,6 +10,7 @@ export const navMenuList = [
   { title: '地方实践', path: '/practice' },
   { title: '数字博物馆', path: '/museum' },
   { title: '科普教育', path: '/education' },
+  { title: 'DIY生态瓶', path: '/diy' },
   { title: '关于我们', path: '/about' }
 ]
 

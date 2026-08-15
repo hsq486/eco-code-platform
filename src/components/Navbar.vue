@@ -10,7 +10,7 @@
 // ============================================================
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { navMenuList, siteName } from '@/config/navConfig'
+import { navMenuList } from '@/config/navConfig'
 
 const route = useRoute()
 
@@ -59,28 +59,6 @@ const closeMobileMenu = () => {
 <template>
   <header class="navbar" :class="{ 'is-transparent': isTransparent, 'is-scrolled': scrolled }">
     <div class="navbar-inner container">
-      <!-- Logo 区域 -->
-      <router-link to="/" class="navbar-logo" @click="closeMobileMenu">
-        <!-- SVG Logo 图标：法典卷轴 + 绿叶 -->
-        <svg class="logo-icon" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-          <defs>
-            <linearGradient id="navLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#5a9b6e" />
-              <stop offset="100%" stop-color="#2d5a3d" />
-            </linearGradient>
-          </defs>
-          <rect x="12" y="14" width="24" height="26" rx="2" fill="currentColor" />
-          <rect x="14" y="16" width="20" height="22" rx="1" fill="#f8f6f0" />
-          <line x1="17" y1="22" x2="31" y2="22" stroke="#c9a961" stroke-width="1.2" />
-          <line x1="17" y1="26" x2="31" y2="26" stroke="#c9a961" stroke-width="1.2" />
-          <line x1="17" y1="30" x2="27" y2="30" stroke="#c9a961" stroke-width="1.2" />
-          <path d="M24 6 C 18 8, 16 14, 18 18 C 22 16, 26 12, 24 6 Z" fill="url(#navLeafGrad)" />
-          <path d="M24 6 C 30 8, 32 14, 30 18 C 26 16, 22 12, 24 6 Z" fill="url(#navLeafGrad)" opacity="0.85" />
-          <line x1="24" y1="6" x2="24" y2="20" stroke="#2d5a3d" stroke-width="0.8" />
-        </svg>
-        <span class="logo-text">{{ siteName }}</span>
-      </router-link>
-
       <!-- 桌面端菜单 -->
       <nav class="navbar-menu">
         <router-link
@@ -145,13 +123,8 @@ const closeMobileMenu = () => {
     background-color: transparent;
     box-shadow: none;
 
-    .logo-text,
     .menu-item {
       color: $color-text-on-dark;
-    }
-
-    .logo-icon {
-      color: $color-bg-white;
     }
 
     .menu-item:hover {
@@ -178,40 +151,7 @@ const closeMobileMenu = () => {
   height: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-// ---------- Logo ----------
-.navbar-logo {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  flex-shrink: 0;
-
-  .logo-icon {
-    color: $color-primary;
-    transition: color $transition-base;
-  }
-
-  .logo-text {
-    font-family: $font-serif;
-    font-size: $font-size-lg;
-    font-weight: 700;
-    color: $color-primary;
-    letter-spacing: 1px;
-    transition: color $transition-base;
-    white-space: nowrap;
-  }
-
-  @include mixins.mobile-only {
-    .logo-text {
-      font-size: $font-size-base;
-    }
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-    }
-  }
+  justify-content: flex-end;
 }
 
 // ---------- 桌面端菜单 ----------
