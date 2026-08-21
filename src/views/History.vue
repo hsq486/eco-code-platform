@@ -5,6 +5,11 @@
 // ============================================================
 import { assetUrl } from '@/utils/assets'
 
+// 图片加载完成处理 - 淡入效果
+const onImgLoad = (e) => {
+  e.target.style.opacity = '1'
+}
+
 const stages = [
   {
     id: 'stage-1',
@@ -390,7 +395,7 @@ const splitEvents = (events) => ({
                   <p class="tl-desc">{{ ev.desc }}</p>
                   <div v-if="ev.images && ev.images.length" class="tl-images">
                     <figure v-for="(src, idx) in ev.images" :key="idx" class="tl-figure">
-                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
+                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" class="lazy-img" @load="onImgLoad" />
                       <figcaption v-if="ev.caption && idx === ev.images.length - 1">{{ ev.caption }}</figcaption>
                     </figure>
                   </div>
@@ -415,7 +420,7 @@ const splitEvents = (events) => ({
                   <p class="tl-desc">{{ ev.desc }}</p>
                   <div v-if="ev.images && ev.images.length" class="tl-images">
                     <figure v-for="(src, idx) in ev.images" :key="idx" class="tl-figure">
-                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
+                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" class="lazy-img" @load="onImgLoad" />
                       <figcaption v-if="ev.caption && idx === ev.images.length - 1">{{ ev.caption }}</figcaption>
                     </figure>
                   </div>
@@ -746,6 +751,8 @@ $stage-nav-h: 72px;
     display: block; width: 100%; height: auto;
     max-height: 260px; object-fit: contain;
     background: #fff;
+    opacity: 0;
+    transition: opacity 0.4s ease;
   }
   figcaption {
     padding: $spacing-xs $spacing-sm;

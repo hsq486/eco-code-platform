@@ -230,6 +230,11 @@ const handleKeydown = (e) => {
   if (e.key === 'ArrowRight') next()
 }
 
+// 图片加载完成处理 - 淡入效果
+const onImgLoad = (e) => {
+  e.target.style.opacity = '1'
+}
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
 })
@@ -281,8 +286,8 @@ onUnmounted(() => {
                   <h3 class="case-title">{{ firstCase.title }}</h3>
                   <div class="case-desc">{{ firstCase.desc }}</div>
                   <div v-if="firstCase.images.length" class="case-images">
-                    <img :src="assetUrl(firstCase.images[0])" :alt="firstCase.region" class="case-img" />
-                    <img v-if="firstCase.images.length > 1" :src="assetUrl(firstCase.images[1])" :alt="firstCase.region" class="case-img" />
+                    <img :src="assetUrl(firstCase.images[0])" :alt="firstCase.region" class="case-img lazy-img" loading="lazy" @load="onImgLoad" />
+                    <img v-if="firstCase.images.length > 1" :src="assetUrl(firstCase.images[1])" :alt="firstCase.region" class="case-img lazy-img" loading="lazy" @load="onImgLoad" />
                   </div>
                   <div v-if="firstCase.refs.length" class="case-refs">
                     <a
@@ -340,7 +345,9 @@ onUnmounted(() => {
                   <img
                     :src="assetUrl(currentCase.images[activeImageIndex])"
                     :alt="currentCase.region"
-                    class="main-image"
+                    class="main-image lazy-img"
+                    loading="lazy"
+                    @load="onImgLoad"
                   />
                   <div v-if="currentCase.imgCaption" class="img-caption">{{ currentCase.imgCaption }}</div>
                 </div>
@@ -357,7 +364,7 @@ onUnmounted(() => {
                     :class="{ active: idx === activeImageIndex }"
                     @click="goToImage(idx)"
                   >
-                    <img :src="assetUrl(img)" :alt="`缩略图${idx+1}`" />
+                    <img :src="assetUrl(img)" :alt="`缩略图${idx+1}`" loading="lazy" @load="onImgLoad" />
                   </button>
                 </div>
               </div>
@@ -731,6 +738,19 @@ onUnmounted(() => {
   height: 100%;
   object-fit: contain;
   display: block;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.lazy-img {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.lazy-img[loading="lazy"] {
+  min-height: 200px;
+  background-color: #f5f5f0;
+}
+img.lazy-img:not([src]) {
+  opacity: 1;
 }
 .img-caption {
   position: absolute;

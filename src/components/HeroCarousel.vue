@@ -141,6 +141,12 @@ onUnmounted(() => {
     height: 100%;
     object-fit: cover;
     object-position: center;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  
+  &.active .slide-image {
+    opacity: 1;
   }
 }
 

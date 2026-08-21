@@ -9,6 +9,7 @@ import * as echarts from 'echarts/core'
 import { MapChart } from 'echarts/charts'
 import { GeoComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { assetUrl } from '@/utils/assets'
 
 echarts.use([MapChart, GeoComponent, TooltipComponent, CanvasRenderer])
 
@@ -24,7 +25,7 @@ const emit = defineEmits(['hover', 'select'])
 const chartEl = ref(null)
 let chart = null
 let chartReady = false
-const GEO_URL = 'https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'
+const GEO_URL = assetUrl('images/china-map.json')
 
 const renderMap = () => {
   if (!chart) return
