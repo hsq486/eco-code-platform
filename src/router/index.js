@@ -72,7 +72,8 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // ★ 部署到 GitHub Pages 子路径时，必须传入 base，否则刷新/直接访问会空白
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior() {
     // 路由切换回到顶部

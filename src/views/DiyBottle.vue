@@ -6,6 +6,7 @@
 // ============================================================
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { assetUrl } from '@/utils/assets'
 
 const router = useRouter()
 
@@ -305,6 +306,16 @@ const materialCategories = [
     ]
   }
 ]
+
+// ★ 部署到子路径时，拼接 base 前缀（getProcessedImage 会用此路径加载图片到 canvas）
+ecoCategories.forEach(c => { c.image = assetUrl(c.image) })
+DEFAULT_BOTTLE.image = assetUrl(DEFAULT_BOTTLE.image)
+materialCategories.forEach(cat => {
+  cat.items.forEach(item => {
+    item.image = assetUrl(item.image)
+    if (item.layerImage) item.layerImage = assetUrl(item.layerImage)
+  })
+})
 
 // ---------- 初始化：处理图片白底 ----------
 // （onMounted 在下方统一管理）

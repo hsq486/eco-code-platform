@@ -3,6 +3,7 @@
 // History.vue —— 发展历程
 // 内容来自「发展历程.docx」，包含 4 个阶段共 35 张配图
 // ============================================================
+import { assetUrl } from '@/utils/assets'
 
 const stages = [
   {
@@ -389,7 +390,7 @@ const splitEvents = (events) => ({
                   <p class="tl-desc">{{ ev.desc }}</p>
                   <div v-if="ev.images && ev.images.length" class="tl-images">
                     <figure v-for="(src, idx) in ev.images" :key="idx" class="tl-figure">
-                      <img :src="src" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
+                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
                       <figcaption v-if="ev.caption && idx === ev.images.length - 1">{{ ev.caption }}</figcaption>
                     </figure>
                   </div>
@@ -414,7 +415,7 @@ const splitEvents = (events) => ({
                   <p class="tl-desc">{{ ev.desc }}</p>
                   <div v-if="ev.images && ev.images.length" class="tl-images">
                     <figure v-for="(src, idx) in ev.images" :key="idx" class="tl-figure">
-                      <img :src="src" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
+                      <img :src="assetUrl(src)" :alt="`${ev.title}-${idx+1}`" loading="lazy" />
                       <figcaption v-if="ev.caption && idx === ev.images.length - 1">{{ ev.caption }}</figcaption>
                     </figure>
                   </div>

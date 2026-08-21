@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import ChinaMap from '@/components/ChinaMap.vue'
+import { assetUrl } from '@/utils/assets'
 
 // ============================================================
 // 地方生态法律治理实践成效 —— 12个典型案例
@@ -280,8 +281,8 @@ onUnmounted(() => {
                   <h3 class="case-title">{{ firstCase.title }}</h3>
                   <div class="case-desc">{{ firstCase.desc }}</div>
                   <div v-if="firstCase.images.length" class="case-images">
-                    <img :src="firstCase.images[0]" :alt="firstCase.region" class="case-img" />
-                    <img v-if="firstCase.images.length > 1" :src="firstCase.images[1]" :alt="firstCase.region" class="case-img" />
+                    <img :src="assetUrl(firstCase.images[0])" :alt="firstCase.region" class="case-img" />
+                    <img v-if="firstCase.images.length > 1" :src="assetUrl(firstCase.images[1])" :alt="firstCase.region" class="case-img" />
                   </div>
                   <div v-if="firstCase.refs.length" class="case-refs">
                     <a
@@ -337,7 +338,7 @@ onUnmounted(() => {
               <div class="case-images">
                 <div v-if="currentCase.images.length" class="image-stage">
                   <img
-                    :src="currentCase.images[activeImageIndex]"
+                    :src="assetUrl(currentCase.images[activeImageIndex])"
                     :alt="currentCase.region"
                     class="main-image"
                   />
@@ -356,7 +357,7 @@ onUnmounted(() => {
                     :class="{ active: idx === activeImageIndex }"
                     @click="goToImage(idx)"
                   >
-                    <img :src="img" :alt="`缩略图${idx+1}`" />
+                    <img :src="assetUrl(img)" :alt="`缩略图${idx+1}`" />
                   </button>
                 </div>
               </div>
