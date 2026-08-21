@@ -156,18 +156,21 @@ const processMaterialsImages = async () => {
       await removeWhiteBgDFS(eco.image)
     }
   }
-  // 瓶身图片使用 DFS（保护瓶内白色元素）
-  const bottleCat = materialCategories.find(c => c.id === 'bottle')
-  if (bottleCat) {
-    for (const item of bottleCat.items) {
-      if (item.image) {
-        await removeWhiteBgDFS(item.image)
+  // 固定瓶身图片使用 DFS（保护瓶内白色元素）
+  if (DEFAULT_BOTTLE.image) {
+    await removeWhiteBgDFS(DEFAULT_BOTTLE.image)
+  }
+  // 底料层效果图使用 DFS（保护内部白色，如玻璃罐内部）
+  const substrateCat = materialCategories.find(c => c.id === 'substrate')
+  if (substrateCat) {
+    for (const item of substrateCat.items) {
+      if (item.layerImage) {
+        await removeWhiteBgDFS(item.layerImage)
       }
     }
   }
-  // 其他材料图片使用简单算法（速度快）
+  // 其他材料图片（含底料选择列表图）使用简单算法（速度快）
   for (const cat of materialCategories) {
-    if (cat.id === 'bottle') continue
     for (const item of cat.items) {
       if (item.image) {
         await removeWhiteBgSimple(item.image)
@@ -234,32 +237,29 @@ const ecoCategories = [
 const activeEcoId = ref('aquatic')
 const activeEco = computed(() => ecoCategories.find(c => c.id === activeEcoId.value))
 
-// ---------- 五分类材料库 ----------
+// ---------- 固定瓶身：广口大玻璃罐 ----------
+const DEFAULT_BOTTLE = {
+  id: 'bottle-wide',
+  name: '广口大玻璃罐',
+  image: '/images/diy/04b-广口大玻璃罐.png'
+}
+
+// ---------- 四分类材料库（瓶身已固定，移除瓶身选择） ----------
 const materialCategories = [
   {
-    id: 'bottle',
-    name: '瓶身',
-    icon: `<svg viewBox="0 0 40 40" width="28" height="28"><path d="M14 6 L 26 6 L 26 10 L 32 16 L 32 36 C 32 38, 30 38, 29 38 L 11 38 C 10 38, 8 38, 8 36 L 8 16 L 14 10 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`,
-    items: [
-      { id: 'bottle-small', name: '普通小玻璃罐', image: '/images/diy/04a-普通小玻璃罐.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'bottle-wide', name: '广口大玻璃罐', image: '/images/diy/04b-广口大玻璃罐.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'bottle-sealed', name: '密封带盖玻璃罐', image: '/images/diy/04c-密封带盖玻璃罐.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] }
-    ]
-  },
-  {
     id: 'substrate',
-    name: '底材',
+    name: '底料',
     icon: `<svg viewBox="0 0 40 40" width="28" height="28"><path d="M4 28 L 36 28 L 36 34 L 4 34 Z" fill="currentColor" opacity="0.6"/><circle cx="10" cy="25" r="2" fill="currentColor"/><circle cx="20" cy="24" r="2" fill="currentColor"/><circle cx="30" cy="25" r="2" fill="currentColor"/></svg>`,
     items: [
-      { id: 'volcanic-rock', name: '火山石', image: '/images/diy/05-火山石.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'ceramic-granule', name: '陶粒', image: '/images/diy/06-陶粒.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'river-sand', name: '河沙', image: '/images/diy/07-河沙.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'water-moss', name: '水苔', image: '/images/diy/08-水苔.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'aquatic-mud', name: '水草泥', image: '/images/diy/09-水草泥.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'planting-soil', name: '种植土', image: '/images/diy/10-种植土.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'pebble', name: '鹅卵石', image: '/images/diy/13-鹅卵石.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'stone', name: '天然石块', image: '/images/diy/14-天然石块.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
-      { id: 'driftwood', name: '天然沉木', image: '/images/diy/15-天然沉木.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] }
+      { id: 'volcanic-rock', name: '火山石', image: '/images/diy/05-火山石.png', layerImage: '/images/diy/05-火山石-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'ceramic-granule', name: '陶粒', image: '/images/diy/06-陶粒.png', layerImage: '/images/diy/06-陶粒-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'river-sand', name: '河沙', image: '/images/diy/07-河沙.png', layerImage: '/images/diy/07-河沙-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'water-moss', name: '水苔', image: '/images/diy/08-水苔.png', layerImage: '/images/diy/08-水苔-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'aquatic-mud', name: '水草泥', image: '/images/diy/09-水草泥.png', layerImage: '/images/diy/09-水草泥-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'planting-soil', name: '种植土', image: '/images/diy/10-种植土.png', layerImage: '/images/diy/10-种植土-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'pebble', name: '鹅卵石', image: '/images/diy/13-鹅卵石.png', layerImage: '/images/diy/13-鹅卵石-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'stone', name: '天然石块', image: '/images/diy/14-天然石块.png', layerImage: '/images/diy/14-天然石块-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] },
+      { id: 'driftwood', name: '天然沉木', image: '/images/diy/15-天然沉木.png', layerImage: '/images/diy/15-天然沉木-玻璃罐底层.png', availableIn: ['aquatic', 'amphibious', 'terrestrial'] }
     ]
   },
   {
@@ -317,6 +317,9 @@ let instanceCounter = 0
 // 选中状态
 const selectedItemId = ref(null)
 
+// 底料单选状态（只能选一种底料，覆盖玻璃罐底部）
+const selectedSubstrate = ref(null)
+
 // 拖拽状态
 const dragState = ref({ dragging: false, instanceId: null, startX: 0, startY: 0, origX: 0, origY: 0 })
 
@@ -341,27 +344,18 @@ const availableCategories = computed(() => {
 // 当前分类下的材料
 const currentItems = computed(() => availableCategories.value[activeCategory.value]?.items || [])
 
-// 瓶身选择
-const selectedBottle = ref(null)
+// 固定瓶身（广口大玻璃罐）
+const selectedBottle = DEFAULT_BOTTLE
 let isInitialLoad = true
 
 watch(activeEcoId, () => {
-  const eco = activeEco.value
-  const bottleCat = availableCategories.value.find(c => c.id === 'bottle')
-  if (bottleCat && bottleCat.items.length > 0) {
-    const defaultBottle = bottleCat.items.find(b => b.id === eco.recommendedBottle) || bottleCat.items[0]
-    selectedBottle.value = defaultBottle
-  }
-  // 切换生态类别时清空画布（初始加载除外）
+  // 切换生态类别时清空画布和底料（初始加载除外）
   if (!isInitialLoad) {
     bottleItems.value = []
     selectedItemId.value = null
+    selectedSubstrate.value = null
     saveBottleState()
   }
-})
-
-watch(selectedBottle, () => {
-  if (!isInitialLoad) saveBottleState()
 })
 
 // 当前生态类别推荐的底材分层
@@ -369,17 +363,24 @@ const layerDiagram = computed(() => activeEco.value.layers)
 
 // ---------- 交互方法 ----------
 const addMaterial = (item) => {
-  if (activeCategory.value === 0) {
-    // 瓶身切换
-    selectedBottle.value = item
+  const catId = availableCategories.value[activeCategory.value].id
+
+  // 底料单选：选择底料后覆盖玻璃罐底部，不加入画布拖拽
+  if (catId === 'substrate') {
+    // 再次点击同一底料则取消选择
+    if (selectedSubstrate.value?.id === item.id) {
+      selectedSubstrate.value = null
+    } else {
+      selectedSubstrate.value = item
+    }
+    saveBottleState()
     return
   }
+
   // 其他材料加入画布
   instanceCounter++
-  const catId = availableCategories.value[activeCategory.value].id
   let yPercent = 50
-  if (catId === 'substrate') yPercent = 85
-  else if (catId === 'aquatic-plant') yPercent = 50
+  if (catId === 'aquatic-plant') yPercent = 50
   else if (catId === 'terrestrial-plant') yPercent = 35
   else if (catId === 'decoration') yPercent = 65
 
@@ -422,6 +423,7 @@ const deleteItem = (instanceId) => {
 const clearBottle = () => {
   bottleItems.value = []
   selectedItemId.value = null
+  selectedSubstrate.value = null
   saveBottleState()
 }
 
@@ -487,7 +489,7 @@ const saveBottleState = () => {
   try {
     const state = {
       ecoId: activeEcoId.value,
-      bottleId: selectedBottle.value?.id,
+      substrateId: selectedSubstrate.value?.id || null,
       items: bottleItems.value.map(i => ({
         instanceId: i.instanceId, id: i.id, name: i.name,
         svg: i.svg, image: i.image,
@@ -506,11 +508,12 @@ const loadBottleState = () => {
     if (state.ecoId && ecoCategories.find(e => e.id === state.ecoId)) {
       activeEcoId.value = state.ecoId
     }
-    if (state.bottleId) {
-      const bottleCat = materialCategories.find(c => c.id === 'bottle')
-      if (bottleCat) {
-        const bottle = bottleCat.items.find(b => b.id === state.bottleId)
-        if (bottle) selectedBottle.value = bottle
+    // 恢复底料选择
+    if (state.substrateId) {
+      const substrateCat = materialCategories.find(c => c.id === 'substrate')
+      if (substrateCat) {
+        const sub = substrateCat.items.find(s => s.id === state.substrateId)
+        if (sub) selectedSubstrate.value = sub
       }
     }
     if (state.items && Array.isArray(state.items) && state.items.length > 0) {
@@ -532,14 +535,6 @@ const onTouchMove = (e) => { if (e.touches.length > 0) onPointerMove(e.touches[0
 onMounted(() => {
   processMaterialsImages()
   loadBottleState()
-  // 设置默认瓶身（如果未从存储加载）
-  if (!selectedBottle.value) {
-    const eco = activeEco.value
-    const bottleCat = availableCategories.value.find(c => c.id === 'bottle')
-    if (bottleCat && bottleCat.items.length > 0) {
-      selectedBottle.value = bottleCat.items.find(b => b.id === eco.recommendedBottle) || bottleCat.items[0]
-    }
-  }
   isInitialLoad = false
   window.addEventListener('mousemove', onMove)
   window.addEventListener('mouseup', onPointerUp)
@@ -628,8 +623,8 @@ const goHome = () => router.push('/')
             v-for="item in currentItems"
             :key="item.id"
             class="material-chip"
-            :class="{ 'is-selected': activeCategory === 0 && selectedBottle?.id === item.id, 'is-disabled': !isItemAvailable(item) }"
-            :title="isItemAvailable(item) ? '' : '该材料不属于当前生态类别'"
+            :class="{ 'is-selected': availableCategories[activeCategory]?.id === 'substrate' && selectedSubstrate?.id === item.id, 'is-disabled': !isItemAvailable(item) }"
+            :title="isItemAvailable(item) ? (availableCategories[activeCategory]?.id === 'substrate' ? '点击选择为底料（单选，可再次点击取消）' : '') : '该材料不属于当前生态类别'"
             @click="isItemAvailable(item) && addMaterial(item)"
           >
             <div class="chip-svg">
@@ -639,14 +634,14 @@ const goHome = () => router.push('/')
               <span v-else v-html="item.svg"></span>
             </div>
             <span class="chip-name">{{ item.name }}</span>
-            <span v-if="activeCategory === 0 && selectedBottle?.id === item.id" class="chip-check">✓</span>
+            <span v-if="availableCategories[activeCategory]?.id === 'substrate' && selectedSubstrate?.id === item.id" class="chip-check">✓</span>
           </div>
           <div v-if="currentItems.length === 0" class="chip-empty">该类别暂无可用材料</div>
         </div>
 
         <div class="panel-tip">
           <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>
-          <span v-if="activeCategory === 0">点击选择瓶身形状</span>
+          <span v-if="availableCategories[activeCategory]?.id === 'substrate'">点击选择底料（单选，覆盖玻璃罐底部）</span>
           <span v-else>点击材料加入生态瓶，可拖拽移动和缩放</span>
         </div>
       </aside>
@@ -664,11 +659,26 @@ const goHome = () => router.push('/')
         <div class="canvas-wrap">
           <!-- 生态瓶画布 -->
           <div class="bottle-canvas" @click="deselectAll">
-            <!-- 瓶身轮廓 -->
-            <div class="bottle-shape" v-if="selectedBottle">
+            <!-- 瓶身轮廓（固定广口大玻璃罐，选择底料后隐藏由底料层替代） -->
+            <div class="bottle-shape" :class="{ 'is-hidden': selectedSubstrate }">
               <img v-if="getProcessedImage(selectedBottle.image)" :src="getProcessedImage(selectedBottle.image)" :alt="selectedBottle.name" class="bottle-image" />
-              <div v-else v-html="selectedBottle.svg"></div>
             </div>
+
+            <!-- 底料层（含玻璃罐+底料合成效果，替代瓶身显示，平滑过渡） -->
+            <transition name="substrate-fade">
+              <div
+                v-if="selectedSubstrate && selectedSubstrate.layerImage"
+                :key="selectedSubstrate.id"
+                class="substrate-layer"
+              >
+                <img
+                  v-if="getProcessedImage(selectedSubstrate.layerImage)"
+                  :src="getProcessedImage(selectedSubstrate.layerImage)"
+                  :alt="selectedSubstrate.name"
+                  class="substrate-image"
+                />
+              </div>
+            </transition>
 
             <!-- 已添加的材料 -->
             <div
@@ -701,8 +711,8 @@ const goHome = () => router.push('/')
             </div>
 
             <!-- 空状态 -->
-            <div v-if="!hasItems" class="empty-tip">
-              <p>从左侧材料库选择材料加入生态瓶</p>
+            <div v-if="!hasItems && !selectedSubstrate" class="empty-tip">
+              <p>从左侧选择底料与材料加入生态瓶</p>
             </div>
           </div>
         </div>
@@ -882,10 +892,10 @@ const goHome = () => router.push('/')
   line-height: 1.5;
 }
 
-// 五分类材料切换
+// 四分类材料切换（瓶身已固定）
 .category-tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: $spacing-xs;
   margin-bottom: $spacing-sm;
 }
@@ -1045,13 +1055,39 @@ const goHome = () => router.push('/')
   transform: translate(-50%, -50%);
   width: 108%; height: 108%; pointer-events: none;
   isolation: isolate; // 强制混合上下文
+  transition: opacity 0.35s ease;
   :deep(svg) { width: 100%; height: 100%; }
+  &.is-hidden { opacity: 0; }
 }
 .bottle-image {
   width: 100%;
   height: 100%;
   object-fit: contain;
   // 已去除白底，无需混合模式
+}
+
+// 底料层（覆盖玻璃罐底部，单选切换）
+.substrate-layer {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 108%; height: 108%; pointer-events: none;
+  z-index: 1; // 在瓶身之上，拖拽材料之下
+}
+.substrate-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+// 底料层平滑过渡动画
+.substrate-fade-enter-active,
+.substrate-fade-leave-active {
+  transition: opacity 0.35s ease;
+}
+.substrate-fade-enter-from,
+.substrate-fade-leave-to {
+  opacity: 0;
 }
 .bottle-item {
   position: absolute; width: 44px; height: 44px;

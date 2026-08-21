@@ -28,7 +28,7 @@ const routes = [
   {
     path: '/practice',
     name: 'Practice',
-    component: () => import('@/views/Placeholder.vue'),
+    component: () => import('@/views/Practice.vue'),
     meta: { title: '地方实践' }
   },
   {
