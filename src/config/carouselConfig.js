@@ -8,19 +8,15 @@ import { assetUrl } from '@/utils/assets'
 export const carouselList = [
   {
     id: 1,
-    image: assetUrl('/images/carousel/poster.svg')
+    image: assetUrl('/images/carousel/poster.png')
   },
   {
     id: 2,
-    image: assetUrl('/images/carousel/history.svg')
+    image: assetUrl('/images/carousel/history.png')
   },
   {
     id: 3,
-    image: assetUrl('/images/carousel/practice-1.svg')
-  },
-  {
-    id: 4,
-    image: assetUrl('/images/carousel/practice-2.svg')
+    image: assetUrl('/images/carousel/practice-1.png')
   }
 ]
 

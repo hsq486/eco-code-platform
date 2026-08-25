@@ -1,121 +1,139 @@
 <script setup>
 // ============================================================
-// Code.vue —— 生态法典栏目页（优化版）
-// 布局：左侧固定锚点目录 + 右侧内容区
-// 装饰：法典纹样（鎏金卷轴/绿叶/古籍分隔）
-// 内容：中等深度真实感文案
+// Code.vue —— 生态法典栏目页（精简版）
+// 顶部 banner + 3 板块切换器（知识库 / 案例库 / 资源库）
+// 板块用 v-show + opacity 切换，保留用户浏览位置
 // ============================================================
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
+import { volumes } from '@/config/codeKnowledgeConfig'
+import { caseCategories, caseLibraryData } from '@/config/caseLibraryConfig'
+import { assetUrl } from '@/utils/assets'
 
-// 锚点目录配置（与内容区块 id 对应）
-const anchors = [
-  { id: 'intro', label: '什么是生态法典' },
-  { id: 'legislation', label: '立法背景与依据' },
-  { id: 'structure', label: '体系结构' },
-  { id: 'value', label: '核心价值' }
+// ---------- 板块切换器 ----------
+// 参考 Practice.vue 中"中国/广东"切换交互模式
+const sections = [
+  { id: 'knowledge', title: '生态环境法典知识库', enTitle: 'Knowledge Base' },
+  { id: 'cases', title: '生态法治案例库', enTitle: 'Case Library' },
+  { id: 'resources', title: '生态普法资源库', enTitle: 'Resource Library' }
 ]
 
-// 当前激活的锚点
-const activeAnchor = ref('intro')
+// 当前激活板块（默认知识库）
+const activeSection = ref('knowledge')
 
-// ---------- 内容数据 ----------
-// 篇章结构
-const chapters = [
-  {
-    no: '第一编',
-    title: '总则',
-    articleCount: '共8章 72条',
-    desc: '规定生态法典的立法目的、基本原则、适用范围与基本制度，明确生态安全优先、预防为主、综合治理、公众参与、损害担责五大基本原则，奠定整个法典的总体框架与制度根基。'
-  },
-  {
-    no: '第二编',
-    title: '污染防治',
-    articleCount: '共10章 128条',
-    desc: '涵盖大气、水、土壤、噪声、固体废物、化学品、辐射等污染防治领域，建立污染物排放许可、排污权交易、环境标准、限期治理等制度，明确政府、企业、公众三方责任。'
-  },
-  {
-    no: '第三编',
-    title: '生态保护',
-    articleCount: '共9章 115条',
-    desc: '规范生态系统保护与修复、生物多样性保护、自然保护地体系、生态保护红线、生态功能区划等制度。确立山水林田湖草沙一体化保护修复机制，建立生态补偿制度。'
-  },
-  {
-    no: '第四编',
-    title: '绿色低碳发展',
-    articleCount: '共7章 96条',
-    desc: '规定能源节约与高效利用、循环经济促进、碳达峰碳中和、清洁生产、绿色采购、绿色建筑与绿色交通等制度。推动经济社会发展全面绿色转型。'
-  },
-  {
-    no: '第五编',
-    title: '法律责任',
-    articleCount: '共6章 87条',
-    desc: '明确违反生态法律法规的行政、民事、刑事三类责任追究机制，规定生态环境损害赔偿制度、环境公益诉讼制度、生态修复责任制度以及按日计罚、双罚制等严厉处罚措施。'
-  },
-  {
-    no: '第六编',
-    title: '附则',
-    articleCount: '共3章 22条',
-    desc: '含术语解释、与其他法律的适用衔接、施行日期与过渡条款。明确生态法典为生态环境领域基础性法律，其他单行法与法典不一致的以法典为准。'
-  }
-]
-
-// 核心价值
-const values = [
-  {
-    title: '生态文明制度保障',
-    enTitle: 'Institutional Guarantee',
-    desc: '将生态文明理念从政治主张转化为法律规范，为美丽中国建设提供体系化、稳定化、刚性化的制度框架，确保生态环境保护不因政策调整、人事变动而动摇。'
-  },
-  {
-    title: '绿水青山法治守护',
-    enTitle: 'Guardian of Green',
-    desc: '以法典化方式结束生态环境领域立法碎片化、单行法冲突迭出的局面，形成统一的法律适用标准，让绿水青山就是金山银山理念在司法实践中落地生根。'
-  },
-  {
-    title: '代际公平正义实现',
-    enTitle: 'Intergenerational Equity',
-    desc: '明确当代人对生态环境的权利与边界，通过法律形式保障子孙后代享有良好生态环境的基本权利，实现可持续发展的代际公平与社会正义。'
-  },
-  {
-    title: '全球治理中国贡献',
-    enTitle: 'Global Contribution',
-    desc: '以中国特色生态法治实践丰富全球环境治理体系，为发展中国家生态立法提供中国样本，推动全球生态环境治理规则向更加公平合理的方向演进。'
-  }
-]
-
-// ---------- 滚动监听：更新激活锚点 ----------
-const handleScroll = () => {
-  const scrollY = window.scrollY + 160 // 偏移量考虑导航栏
-  let current = anchors[0].id
-
-  for (const anchor of anchors) {
-    const el = document.getElementById(anchor.id)
-    if (el && el.offsetTop <= scrollY) {
-      current = anchor.id
-    }
-  }
-  activeAnchor.value = current
+// 板块切换：保留浏览位置，平滑 opacity 过渡
+const switchSection = (id) => {
+  if (id === activeSection.value) return
+  activeSection.value = id
 }
 
-// 点击锚点平滑跳转
-const scrollToAnchor = (id) => {
-  const el = document.getElementById(id)
-  if (el) {
-    window.scrollTo({
-      top: el.offsetTop - 80,
-      behavior: 'smooth'
-    })
-  }
+// ---------- 法典知识库 ----------
+// 数据从 src/config/codeKnowledgeConfig.js 引入
+// 严格对齐《生态环境法典知识库.docx》5 编 59 章结构
+// 每章含 6 字段：通俗解释 / 真实案例 / 案情概况 / 判决结果 / 典型意义 / 行动指南
+
+// 当前激活的编
+const activeVolume = ref('第一编')
+
+// 当前章节展开 id（默认展开第一编第一章）
+const expandedChapter = ref('1-1')
+
+// 编切换：自动展开当前编第一章
+const switchVolume = (no) => {
+  if (no === activeVolume.value) return
+  activeVolume.value = no
+  const vol = volumes.find(v => v.no === no)
+  expandedChapter.value = vol && vol.chapters.length ? vol.chapters[0].id : null
 }
 
-onMounted(() => {
-  window.addEventListener('scroll', handleScroll, { passive: true })
-  handleScroll()
+// 章节展开/收起
+const toggleChapter = (id) => {
+  expandedChapter.value = expandedChapter.value === id ? null : id
+}
+
+// 当前激活编下的章节列表
+const currentVolumeChapters = computed(() => {
+  const vol = volumes.find(v => v.no === activeVolume.value)
+  return vol ? vol.chapters : []
 })
 
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-})
+// ---------- 生态法治案例库 ----------
+// 数据从 src/config/caseLibraryConfig.js 引入
+// 4 类 12 案，每案含：案由/处理机关/审结日期/案情概况/处理结果/典型意义/图片
+const activeCaseCat = ref('admin')
+
+const currentCases = computed(() =>
+  caseLibraryData.filter(c => c.cat === activeCaseCat.value)
+)
+
+// ---------- 生态普法资源库 ----------
+// 按类型分类：法律文本(law) · 普法视频(video) · 读物手册(book) · 公益讲座(lecture)
+const resources = [
+  {
+    id: 'r1',
+    type: 'law',
+    typeLabel: '法律文本',
+    title: '《中华人民共和国生态环境法典》全文',
+    desc: '法典5编43章1044条正式文本，含目录、立法说明与条文对照表，是学习与适用法典的根本依据。',
+    source: '全国人大常委会',
+    action: '在线查阅'
+  },
+  {
+    id: 'r2',
+    type: 'law',
+    title: '《生态环境法典》条文释义与适用指南',
+    desc: '由立法专家与司法实务人员共同编写，逐条解读立法背景、适用要点与典型案例，配套新旧条文对照表。',
+    source: '中国环境出版社',
+    action: '在线查阅'
+  },
+  {
+    id: 'r3',
+    type: 'video',
+    title: '《法典五分钟》系列普法短视频',
+    desc: '面向公众的5分钟短视频系列，每集聚焦一个法典核心制度（环评、排污许可、损害赔偿等），用案例讲解法条。',
+    source: '生态环境部宣传教育中心',
+    action: '观看视频'
+  },
+  {
+    id: 'r4',
+    type: 'video',
+    title: '《美丽中国·法典护航》纪录片',
+    desc: '10集纪录片，记录法典施行后全国各地的生态文明实践案例，含青海、广东、云南等多地真实故事。',
+    source: '中央广播电视总台',
+    action: '观看视频'
+  },
+  {
+    id: 'r5',
+    type: 'book',
+    title: '《公民生态环境行为手册》',
+    desc: '面向公民的生活普法读物，从出行、消费、垃圾分类、节能等方面讲解法典义务与可行动方案。',
+    source: '生态环境部',
+    action: '下载手册'
+  },
+  {
+    id: 'r6',
+    type: 'book',
+    title: '《企业环境合规指南》',
+    desc: '面向企业的合规手册，含排污许可、环评、损害赔偿、按日计罚、双罚制等核心制度合规要点与风险清单。',
+    source: '中华全国工商业联合会',
+    action: '下载手册'
+  },
+  {
+    id: 'r7',
+    type: 'lecture',
+    title: '全国生态日主题普法讲座',
+    desc: '每年8月15日全国生态日前后举办的线上线下结合讲座，邀请立法专家、法官、检察官讲解法典新规与典型案例。',
+    source: '各地中级人民法院',
+    action: '预约讲座'
+  },
+  {
+    id: 'r8',
+    type: 'lecture',
+    title: '"送法进企业·进社区·进校园"巡回讲座',
+    desc: '面向企业、社区、学校三类重点群体的流动普法讲座，结合属地真实案例讲解法典义务与法律风险。',
+    source: '司法部普法与依法治理局',
+    action: '预约讲座'
+  }
+]
 </script>
 
 <template>
@@ -175,250 +193,302 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- ========== 主体：左侧目录 + 右侧内容 ========== -->
-    <div class="main-layout container">
-      <!-- 左侧固定锚点目录 -->
-      <aside class="side-anchor">
-        <div class="anchor-inner">
-          <h3 class="anchor-title">内容导航</h3>
-          <ul class="anchor-list">
-            <li
-              v-for="item in anchors"
-              :key="item.id"
-              class="anchor-item"
-              :class="{ active: activeAnchor === item.id }"
-              @click="scrollToAnchor(item.id)"
-            >
-              <span class="anchor-dot"></span>
-              <span class="anchor-label">{{ item.label }}</span>
-            </li>
-          </ul>
-          <!-- 装饰分隔 -->
-          <div class="anchor-decoration">
-            <svg viewBox="0 0 80 40" width="64" height="32" aria-hidden="true">
-              <path d="M0 20 L 30 20" stroke="#c9a961" stroke-width="1" />
-              <path d="M20 12 L 34 20 L 20 28" fill="none" stroke="#5a9b6e" stroke-width="1.2" />
-              <path d="M50 20 L 80 20" stroke="#c9a961" stroke-width="1" />
-            </svg>
-          </div>
+    <!-- ========== 板块切换器（参考地方实践页中国/广东切换样式） ========== -->
+    <section class="section-switcher container">
+      <div class="switcher-tabs" role="tablist" aria-label="板块切换">
+        <button
+          v-for="s in sections"
+          :key="s.id"
+          class="switcher-tab"
+          :class="{ active: activeSection === s.id }"
+          role="tab"
+          :aria-selected="activeSection === s.id"
+          @click="switchSection(s.id)"
+        >
+          <span class="switcher-tab-title">{{ s.title }}</span>
+          <span class="switcher-tab-en">{{ s.enTitle }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== 内容区：3 板块叠加切换（v-show + opacity 保留浏览位置） ========== -->
+    <main class="section-main container">
+      <!-- 板块一：法典知识库 -->
+      <section
+        class="section-layer"
+        :class="{ 'is-active': activeSection === 'knowledge' }"
+        :aria-hidden="activeSection !== 'knowledge'"
+      >
+
+        <!-- 一级 tab：5 编切换 -->
+        <div class="vol-tabs" role="tablist" aria-label="法典编切换">
+          <button
+            v-for="v in volumes"
+            :key="v.no"
+            class="vol-tab"
+            :class="{ active: v.no === activeVolume }"
+            role="tab"
+            :aria-selected="v.no === activeVolume"
+            @click="switchVolume(v.no)"
+          >
+            <span class="vol-tab-no">{{ v.no }}</span>
+            <span class="vol-tab-title">{{ v.title }}</span>
+            <span class="vol-tab-en">{{ v.enTitle }}</span>
+          </button>
         </div>
-      </aside>
 
-      <!-- 右侧内容区 -->
-      <div class="content-area">
-        <!-- ======== 区块一：什么是生态法典 ======== -->
-        <section id="intro" class="content-block block-intro">
-          <div class="block-header">
-            <div class="block-no">01</div>
-            <div>
-              <h2 class="block-title">什么是生态法典</h2>
-              <div class="block-en">What is Ecology Code</div>
-            </div>
-          </div>
-          <div class="ornament-line">
-            <span class="line-bar"></span>
-            <span class="line-leaf">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M12 2 C 8 6, 7 12, 11 18 C 13 16, 15 12, 12 2 Z" fill="#5a9b6e" />
-                <path d="M12 2 C 16 6, 17 12, 13 18 C 11 16, 9 12, 12 2 Z" fill="#2d5a3d" opacity="0.7" />
-              </svg>
-            </span>
-            <span class="line-bar"></span>
-          </div>
-
-          <article class="prose">
-            <p class="lead-paragraph">
-              <span class="first-letter">生</span>态法典，是我国生态环境领域法典化编纂的标志性成果，
-              是在现行近三十部生态环境单行法基础上，以系统思维和法典编纂技艺进行体系整合而形成的基础性法律文献。
-            </p>
-            <p>
-              它以《中华人民共和国宪法》第二十六条"国家保护和改善生活环境和生态环境，防治污染和其他公害"为根本立法依据，
-              深入贯彻习近平生态文明思想和习近平法治思想，将党的十八大以来确立的生态文明制度成果通过法典形式固化为法律规范。
-            </p>
-            <p>
-              与传统的"散件式"单行立法模式不同，生态法典以"总—分—责—附"的结构体例，
-              将污染防治、生态保护、绿色低碳三大领域制度统一编排，
-              解决了长期以来生态环境立法中存在的规范冲突、制度重叠、责任不清等问题，
-              实现了生态环境法律体系的逻辑自洽与系统完备。
-            </p>
-            <blockquote class="quote-box">
-              <svg class="quote-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-                <path d="M8 6 C 3 8, 0 14, 0 20 L 12 20 L 12 28 L 0 28 L 0 20 C 0 12, 4 8, 8 6 Z M 28 6 C 23 8, 20 14, 20 20 L 32 20 L 32 28 L 20 28 L 20 20 C 20 12, 24 8, 28 6 Z" fill="#c9a961" />
-              </svg>
-              <p>
-                生态法典的编纂颁布，是我国生态文明建设进入以法律制度系统集成、协同高效推进新阶段的标志性事件，
-                为美丽中国建设提供了固根本、稳预期、利长远的法治保障。
-              </p>
-              <cite>——《关于推进生态法典编纂工作的指导意见》</cite>
-            </blockquote>
-            <p>
-              截至当前，生态法典已完成总则、污染防治、生态保护、绿色低碳、法律责任、附则六编的框架起草工作，
-              进入面向社会公开征求意见和立法论证阶段，拟于近年提请全国人大常委会审议。
-            </p>
-          </article>
-        </section>
-
-        <!-- ======== 区块二：立法背景与依据 ======== -->
-        <section id="legislation" class="content-block block-legislation">
-          <div class="block-header">
-            <div class="block-no">02</div>
-            <div>
-              <h2 class="block-title">立法背景与依据</h2>
-              <div class="block-en">Legislation Background</div>
-            </div>
-          </div>
-          <div class="ornament-line">
-            <span class="line-bar"></span>
-            <span class="line-leaf">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M12 2 C 8 6, 7 12, 11 18 C 13 16, 15 12, 12 2 Z" fill="#5a9b6e" />
-                <path d="M12 2 C 16 6, 17 12, 13 18 C 11 16, 9 12, 12 2 Z" fill="#2d5a3d" opacity="0.7" />
-              </svg>
-            </span>
-            <span class="line-bar"></span>
-          </div>
-
-          <article class="prose">
-            <p>
-              改革开放四十余年来，我国先后制定了《环境保护法》《大气污染防治法》《水污染防治法》《野生动物保护法》等近三十部生态环境单行法，
-              形成了"一主多辅"的法律格局。然而，随着生态文明建设的深化，单行法模式的局限性日益凸显。
-            </p>
-          </article>
-
-          <!-- 三列要点 -->
-          <div class="tri-points">
-            <div class="tri-card">
-              <div class="tri-num">壹</div>
-              <h3 class="tri-title">规范碎片化</h3>
-              <p>单行法分别制定于不同时期，立法理念存在代际差异，条款之间存在重复、冲突与空白，法律适用标准不统一。</p>
-            </div>
-            <div class="tri-card">
-              <div class="tri-num">贰</div>
-              <h3 class="tri-title">制度衔接弱</h3>
-              <p>污染防治、生态保护、资源利用分属不同部门管理，制度缺乏协同，存在治理真空与监管重叠并存的问题。</p>
-            </div>
-            <div class="tri-card">
-              <div class="tri-num">叁</div>
-              <h3 class="tri-title">责任追究难</h3>
-              <p>环境违法成本偏低、企业守法激励不足、损害赔偿机制不畅，难以形成生态环境保护的刚性约束。</p>
-            </div>
-          </div>
-
-          <article class="prose">
-            <p class="margin-top">
-              党的二十大报告明确提出"推进生态文明领域法典编纂"，为生态法典制定提供了顶层政治动员。
-              2023年，《全国人大常委会立法规划》将生态法典列为条件比较成熟、任期内拟提请审议的法律案，
-              标志着法典编纂工作正式进入立法程序。
-            </p>
-            <p>
-              在学理依据方面，生态法典主要吸纳了环境资源法学界提出的"整合型立法"理论、
-              公共信托理论、生态伦理法学理论、风险预防原则等学术成果，
-              并参考了《德国环境法典》《法国环境法典》《意大利环境法典》等域外立法经验，
-              结合中国单一制国家结构和社会主义法律体系特点，形成了"总则统领—分编细化—责任衔接"的中国方案。
-            </p>
-          </article>
-        </section>
-
-        <!-- ======== 区块三：体系结构 ======== -->
-        <section id="structure" class="content-block block-structure">
-          <div class="block-header">
-            <div class="block-no">03</div>
-            <div>
-              <h2 class="block-title">体系结构</h2>
-              <div class="block-en">Systematic Structure</div>
-            </div>
-          </div>
-          <div class="ornament-line">
-            <span class="line-bar"></span>
-            <span class="line-leaf">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M12 2 C 8 6, 7 12, 11 18 C 13 16, 15 12, 12 2 Z" fill="#5a9b6e" />
-                <path d="M12 2 C 16 6, 17 12, 13 18 C 11 16, 9 12, 12 2 Z" fill="#2d5a3d" opacity="0.7" />
-              </svg>
-            </span>
-            <span class="line-bar"></span>
-          </div>
-
-          <div class="structure-tip">
-            <span class="tip-label">六编联动 · 制度集成</span>
-            <span class="tip-detail">共六编四十三章 约五百二十条 · 总字数约八万字</span>
-          </div>
-
-          <!-- 篇章卡片列表 -->
-          <div class="chapters-list">
+        <!-- 二级：当前编下章节 accordion 列表 -->
+        <transition name="vol-fade" mode="out-in">
+          <div :key="activeVolume" class="ch-list">
             <article
-              v-for="(chapter, index) in chapters"
-              :key="chapter.no"
-              class="chapter-card"
+              v-for="c in currentVolumeChapters"
+              :key="c.id"
+              class="ch-item"
+              :class="{ expanded: c.id === expandedChapter }"
             >
-              <div class="chapter-left">
-                <div class="chapter-no">{{ chapter.no }}</div>
-                <div class="chapter-roman">{{ ['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'][index] }}</div>
-              </div>
-              <div class="chapter-body">
-                <div class="chapter-head">
-                  <h3 class="chapter-title">{{ chapter.title }}</h3>
-                  <span class="chapter-articles">{{ chapter.articleCount }}</span>
+              <!-- 章节头部：点击展开/收起 -->
+              <button
+                class="ch-head"
+                :aria-expanded="c.id === expandedChapter"
+                @click="toggleChapter(c.id)"
+              >
+                <div class="ch-head-left">
+                  <span class="ch-no">{{ c.no }}</span>
+                  <h3 class="ch-title">{{ c.title }}</h3>
                 </div>
-                <p class="chapter-desc">{{ chapter.desc }}</p>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <!-- ======== 区块四：核心价值 ======== -->
-        <section id="value" class="content-block block-value">
-          <div class="block-header">
-            <div class="block-no">04</div>
-            <div>
-              <h2 class="block-title">核心价值</h2>
-              <div class="block-en">Core Values</div>
-            </div>
-          </div>
-          <div class="ornament-line">
-            <span class="line-bar"></span>
-            <span class="line-leaf">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M12 2 C 8 6, 7 12, 11 18 C 13 16, 15 12, 12 2 Z" fill="#5a9b6e" />
-                <path d="M12 2 C 16 6, 17 12, 13 18 C 11 16, 9 12, 12 2 Z" fill="#2d5a3d" opacity="0.7" />
-              </svg>
-            </span>
-            <span class="line-bar"></span>
-          </div>
-
-          <div class="value-grid">
-            <div
-              v-for="item in values"
-              :key="item.title"
-              class="value-card"
-            >
-              <div class="value-header">
-                <div class="value-seal">
-                  <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-                    <circle cx="24" cy="24" r="20" fill="none" stroke="#c9a961" stroke-width="1.5" />
-                    <circle cx="24" cy="24" r="15" fill="none" stroke="#c9a961" stroke-width="0.8" opacity="0.5" />
-                    <path d="M24 10 C 20 14, 18 20, 22 30 C 24 28, 26 24, 24 10 Z" fill="#5a9b6e" opacity="0.7" />
-                    <path d="M24 10 C 28 14, 30 20, 26 30 C 24 28, 22 24, 24 10 Z" fill="#2d5a3d" opacity="0.85" />
+                <div class="ch-head-right">
+                  <svg class="ch-toggle-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path d="M6 9 L 12 15 L 18 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
-                <div class="value-en">{{ item.enTitle }}</div>
-              </div>
-              <h3 class="value-title">{{ item.title }}</h3>
-              <p class="value-desc">{{ item.desc }}</p>
-            </div>
-          </div>
-        </section>
+              </button>
 
-        <!-- ======== 页末装饰 ======== -->
-        <div class="page-ending">
-          <svg viewBox="0 0 400 30" width="100%" height="30" aria-hidden="true">
-            <line x1="0" y1="15" x2="150" y2="15" stroke="#c9a961" stroke-width="0.8" opacity="0.5" />
-            <polygon points="175,5 200,15 225,5 210,15 225,25 200,15 175,25 190,15" fill="#c9a961" opacity="0.7" />
-            <line x1="250" y1="15" x2="400" y2="15" stroke="#c9a961" stroke-width="0.8" opacity="0.5" />
-          </svg>
-          <p class="ending-text">生态法典数字传播平台 · 生态法典篇</p>
+              <!-- 展开内容：6 模块（通俗解释/真实案例/案情概况/判决结果/典型意义/行动指南） -->
+              <transition name="ch-expand">
+                <div v-if="c.id === expandedChapter" class="ch-body">
+                  <!-- 通俗解释 -->
+                  <div v-if="c.plain" class="ch-mod ch-mod--plain">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path d="M4 5 C 4 4, 5 3, 6 3 L 18 3 C 19 3, 20 4, 20 5 L 20 14 C 20 15, 19 16, 18 16 L 8 16 L 4 20 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        <line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1.4"/>
+                        <line x1="8" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.4"/>
+                      </svg>
+                      <span class="ch-mod-label">通俗解释</span>
+                    </div>
+                    <p class="ch-mod-text">{{ c.plain }}</p>
+                  </div>
+
+                  <!-- 真实案例 -->
+                  <div v-if="c.case" class="ch-mod ch-mod--case">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path d="M12 2 L 14.5 8.5 L 21.5 9 L 16 13.5 L 17.8 20.5 L 12 16.5 L 6.2 20.5 L 8 13.5 L 2.5 9 L 9.5 8.5 Z" fill="currentColor"/>
+                      </svg>
+                      <span class="ch-mod-label">真实案例</span>
+                    </div>
+                    <p class="ch-mod-text">{{ c.case }}</p>
+                  </div>
+
+                  <!-- 案情概况 -->
+                  <div v-if="c.fact" class="ch-mod ch-mod--fact">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        <line x1="8" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1.4"/>
+                        <line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="1.4"/>
+                        <line x1="8" y1="16" x2="13" y2="16" stroke="currentColor" stroke-width="1.4"/>
+                      </svg>
+                      <span class="ch-mod-label">案情概况</span>
+                    </div>
+                    <p class="ch-mod-text">{{ c.fact }}</p>
+                  </div>
+
+                  <!-- 判决结果 -->
+                  <div v-if="c.ruling" class="ch-mod ch-mod--ruling">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path d="M12 3 L 21 7 V 13 C 21 17, 17 20, 12 21 C 7 20, 3 17, 3 13 V 7 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M8 12 L 11 15 L 16 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span class="ch-mod-label">判决结果</span>
+                    </div>
+                    <p class="ch-mod-text">{{ c.ruling }}</p>
+                  </div>
+
+                  <!-- 典型意义 -->
+                  <div v-if="c.significance" class="ch-mod ch-mod--significance">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M9 12 L 11 14 L 15 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M12 3 V 5 M12 19 V 21 M3 12 H 5 M19 12 H 21" stroke="currentColor" stroke-width="1.2"/>
+                      </svg>
+                      <span class="ch-mod-label">典型意义</span>
+                    </div>
+                    <p class="ch-mod-text">{{ c.significance }}</p>
+                  </div>
+
+                  <!-- 行动指南 -->
+                  <div v-if="c.action && c.action.length" class="ch-mod ch-mod--action">
+                    <div class="ch-mod-head">
+                      <svg class="ch-mod-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                        <path d="M5 12 L 10 17 L 19 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <span class="ch-mod-label">行动指南</span>
+                    </div>
+                    <ul class="ch-action-list">
+                      <li v-for="(a, i) in c.action" :key="i">
+                        <span class="ch-action-check" aria-hidden="true">›</span>
+                        <span>{{ a }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </transition>
+            </article>
+          </div>
+        </transition>
+      </section>
+
+      <!-- 板块二：生态法治案例库 -->
+      <section
+        class="section-layer"
+        :class="{ 'is-active': activeSection === 'cases' }"
+        :aria-hidden="activeSection !== 'cases'"
+      >
+
+
+        <!-- 案例分类 tab -->
+        <div class="case-cat-tabs">
+          <button
+            v-for="c in caseCategories"
+            :key="c.id"
+            class="case-cat-tab"
+            :class="{ active: activeCaseCat === c.id }"
+            @click="activeCaseCat = c.id"
+          >{{ c.label }}</button>
         </div>
-      </div>
+
+        <div class="case-grid">
+          <article
+            v-for="cs in currentCases"
+            :key="cs.caseNo + cs.title"
+            class="case-card"
+          >
+            <!-- 案例图片 -->
+            <div v-if="cs.images && cs.images.length" class="case-card-images">
+              <img
+                v-for="(img, i) in cs.images"
+                :key="i"
+                :src="assetUrl(img)"
+                :alt="cs.title"
+                loading="lazy"
+                class="case-card-img"
+              />
+            </div>
+
+            <!-- 案例头部：案例编号 + 标题 -->
+            <div class="case-card-head">
+              <span class="case-card-no">{{ cs.caseNo }}</span>
+              <h3 class="case-card-title">{{ cs.title }}</h3>
+            </div>
+
+            <!-- 元信息：案由 / 处理机关 / 审结日期 -->
+            <div class="case-card-meta">
+              <div class="meta-item">
+                <span class="meta-label">案由</span>
+                <span class="meta-value">{{ cs.cause }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">处理机关</span>
+                <span class="meta-value">{{ cs.authority }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">审结日期</span>
+                <span class="meta-value">{{ cs.date }}</span>
+              </div>
+            </div>
+
+            <!-- 案情概况 -->
+            <div class="case-card-mod">
+              <span class="case-card-label">案情概况</span>
+              <p>{{ cs.fact }}</p>
+            </div>
+
+            <!-- 处理结果 -->
+            <div class="case-card-mod">
+              <span class="case-card-label">处理结果</span>
+              <p>{{ cs.result }}</p>
+            </div>
+
+            <!-- 典型意义 -->
+            <div class="case-card-mod case-card-mod--insight">
+              <span class="case-card-label">典型意义</span>
+              <p>{{ cs.significance }}</p>
+            </div>
+
+            <!-- 图源 -->
+            <div v-if="cs.source" class="case-card-source">
+              图源：{{ cs.source }}
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 板块三：生态普法资源库 -->
+      <section
+        class="section-layer"
+        :class="{ 'is-active': activeSection === 'resources' }"
+        :aria-hidden="activeSection !== 'resources'"
+      >
+
+        <div class="res-grid">
+          <article
+            v-for="r in resources"
+            :key="r.id"
+            class="res-card"
+            :class="'res-card--' + r.type"
+          >
+            <div class="res-card-icon">
+              <svg v-if="r.type === 'law'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M3 6 L 21 6 L 21 8 L 3 8 Z M 11 8 L 13 8 L 13 18 L 17 18 L 17 20 L 7 20 L 7 18 L 11 18 Z" fill="currentColor"/>
+              </svg>
+              <svg v-else-if="r.type === 'video'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M10 10 L 16 12 L 10 14 Z" fill="currentColor"/>
+              </svg>
+              <svg v-else-if="r.type === 'book'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M4 4 L 12 6 L 20 4 L 20 18 L 12 20 L 4 18 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="12" y1="6" x2="12" y2="20" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M5 8 L 9 10 M 15 10 L 19 8 M 5 16 L 9 14 M 15 14 L 19 16 M 12 3 L 12 6 M 12 18 L 12 21" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </div>
+            <div class="res-card-body">
+              <span class="res-card-type">{{ r.typeLabel }}</span>
+              <h3 class="res-card-title">{{ r.title }}</h3>
+              <p class="res-card-desc">{{ r.desc }}</p>
+              <div class="res-card-meta">
+                <span class="res-card-source">{{ r.source }}</span>
+                <span class="res-card-action">{{ r.action }}</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======== 页末装饰 ======== -->
+    <div class="page-ending">
+      <svg viewBox="0 0 400 30" width="100%" height="30" aria-hidden="true">
+        <line x1="0" y1="15" x2="150" y2="15" stroke="#c9a961" stroke-width="0.8" opacity="0.5" />
+        <polygon points="175,5 200,15 225,5 210,15 225,25 200,15 175,25 190,15" fill="#c9a961" opacity="0.7" />
+        <line x1="250" y1="15" x2="400" y2="15" stroke="#c9a961" stroke-width="0.8" opacity="0.5" />
+      </svg>
+      <p class="ending-text">生态法典数字传播平台 · 生态法典篇</p>
     </div>
   </div>
 </template>
@@ -542,413 +612,160 @@ onUnmounted(() => {
   }
 }
 
-// ========== 主体布局 ==========
-.main-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: $spacing-2xl;
-  padding-top: $spacing-2xl;
-  padding-bottom: $spacing-2xl;
-  align-items: flex-start;
+// ========== 板块切换器（参考地方实践页中国/广东切换样式） ==========
+.section-switcher {
+  margin-top: $spacing-2xl;
+  display: flex;
+  justify-content: center;
 
   @include mixins.mobile-only {
-    grid-template-columns: 1fr;
-    gap: $spacing-lg;
-    padding-top: $spacing-xl;
-    padding-bottom: $spacing-xl;
+    margin-top: $spacing-xl;
   }
 }
 
-// ---------- 左侧锚点目录 ----------
-.side-anchor {
-  position: sticky;
-  top: calc(#{$navbar-height} + #{$spacing-lg});
-  z-index: 50;
-
-  @include mixins.mobile-only {
-    position: static;
-  }
-
-  .anchor-inner {
-    background-color: $color-bg-white;
-    border: 1px solid $color-border;
-    border-radius: $radius-md;
-    padding: $spacing-lg;
-    border-left: 3px solid $color-gold;
-
-    @include mixins.mobile-only {
-      display: none;
-    }
-  }
-
-  .anchor-title {
-    font-family: $font-serif;
-    font-size: $font-size-base;
-    color: $color-primary;
-    letter-spacing: 3px;
-    padding-bottom: $spacing-sm;
-    border-bottom: 1px solid $color-border-light;
-    margin-bottom: $spacing-sm;
-  }
-
-  .anchor-list {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-  }
-
-  .anchor-item {
-    display: flex;
-    align-items: center;
-    gap: $spacing-sm;
-    padding: $spacing-sm $spacing-xs;
-    cursor: pointer;
-    font-size: $font-size-sm;
-    color: $color-text-regular;
-    border-radius: $radius-sm;
-    transition: all $transition-fast;
-
-    &:hover {
-      background-color: rgba(45, 90, 61, 0.06);
-      color: $color-primary;
-    }
-
-    .anchor-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background-color: $color-border;
-      flex-shrink: 0;
-      transition: all $transition-fast;
-    }
-
-    .anchor-label {
-      flex: 1;
-    }
-
-    &.active {
-      color: $color-primary;
-      font-weight: 500;
-      background-color: rgba(45, 90, 61, 0.08);
-
-      .anchor-dot {
-        background-color: $color-gold;
-        transform: scale(1.5);
-      }
-    }
-  }
-
-  .anchor-decoration {
-    margin-top: $spacing-md;
-    text-align: center;
-    opacity: 0.8;
-  }
-}
-
-// ---------- 右侧内容区 ----------
-.content-area {
-  min-width: 0;
-}
-
-.content-block {
-  background-color: $color-bg-white;
-  border-radius: $radius-md;
-  padding: $spacing-xl $spacing-2xl;
-  margin-bottom: $spacing-2xl;
+.switcher-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 6px;
+  background: $color-bg-white;
   border: 1px solid $color-border-light;
+  border-radius: $radius-md;
   box-shadow: $shadow-sm;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  @include mixins.mobile-only {
-    padding: $spacing-lg $spacing-md;
-    margin-bottom: $spacing-lg;
-  }
-}
-
-// 区块头
-.block-header {
-  display: flex;
-  align-items: flex-end;
-  gap: $spacing-lg;
-  margin-bottom: $spacing-sm;
-
-  .block-no {
-    font-family: $font-serif;
-    font-size: 48px;
-    font-weight: 900;
-    line-height: 1;
-    color: rgba(201, 169, 97, 0.25);
-    letter-spacing: -2px;
-
-    @include mixins.mobile-only { font-size: 36px; }
-  }
-
-  .block-title {
-    font-size: $font-size-2xl;
-    color: $color-primary;
-    letter-spacing: 3px;
-    line-height: 1.2;
-  }
-
-  .block-en {
-    font-size: $font-size-xs;
-    color: $color-gold;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-top: 4px;
-  }
-}
-
-// 区块装饰分隔线
-.ornament-line {
-  display: flex;
-  align-items: center;
-  gap: $spacing-sm;
-  margin-bottom: $spacing-xl;
-
-  .line-bar {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(to right, transparent, rgba(201,169,97,0.5), transparent);
-  }
-
-  .line-leaf {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
-// ========== 内容文章样式 ==========
-.prose {
-  font-size: $font-size-base;
-  line-height: 2;
-  color: $color-text-regular;
-  text-align: justify;
-
-  p { margin-bottom: $spacing-md; }
-
-  .lead-paragraph {
-    font-size: 17px;
-    line-height: 2.2;
-
-    .first-letter {
-      font-family: $font-serif;
-      font-size: 48px;
-      font-weight: 700;
-      color: $color-gold;
-      float: left;
-      line-height: 1;
-      margin-right: $spacing-sm;
-      margin-top: 6px;
-    }
-  }
-
-  blockquote.quote-box {
-    position: relative;
-    margin: $spacing-xl $spacing-lg;
-    padding: $spacing-lg $spacing-lg $spacing-lg 64px;
-    background-color: rgba(201, 169, 97, 0.08);
-    border-left: 3px solid $color-gold;
-    border-radius: 0 $radius-sm $radius-sm 0;
-
-    .quote-mark {
-      position: absolute;
-      top: $spacing-md;
-      left: $spacing-md;
-      opacity: 0.6;
-    }
-
-    p {
-      font-family: $font-serif;
-      font-size: $font-size-base;
-      color: $color-primary-dark;
-      line-height: 2;
-      margin-bottom: $spacing-sm;
-    }
-
-    cite {
-      display: block;
-      font-size: $font-size-sm;
-      color: $color-text-light;
-      font-style: normal;
-      text-align: right;
-    }
-  }
-
-  .margin-top { margin-top: $spacing-lg; }
-}
-
-// ========== 立法背景三要点 ==========
-.tri-points {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: $spacing-md;
-  margin: $spacing-xl 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
 
   @include mixins.mobile-only {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    width: 100%;
   }
 }
 
-.tri-card {
-  background: linear-gradient(145deg, $color-bg 0%, $color-bg-white 100%);
-  border: 1px solid $color-border-light;
-  border-radius: $radius-md;
-  padding: $spacing-lg;
-  text-align: center;
-  position: relative;
-  transition: all $transition-base;
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: $shadow-md;
-    border-color: rgba(201,169,97,0.4);
-  }
-
-  .tri-num {
-    font-family: $font-serif;
-    font-size: 28px;
-    color: $color-gold;
-    font-weight: 700;
-    margin-bottom: $spacing-sm;
-    line-height: 1;
-  }
-
-  .tri-title {
-    font-size: $font-size-lg;
-    color: $color-primary;
-    letter-spacing: 2px;
-    margin-bottom: $spacing-sm;
-  }
-
-  p {
-    font-size: $font-size-sm;
-    color: $color-text-regular;
-    line-height: 1.8;
-    text-align: justify;
-  }
-}
-
-// ========== 体系结构篇章列表 ==========
-.structure-tip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: $spacing-sm $spacing-md;
-  background-color: rgba(201, 169, 97, 0.08);
+.switcher-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: $spacing-sm $spacing-lg;
   border-radius: $radius-sm;
-  border: 1px dashed rgba(201,169,97,0.35);
-  margin-bottom: $spacing-xl;
-
-  .tip-label {
-    font-family: $font-serif;
-    color: $color-primary;
-    font-weight: 500;
-    letter-spacing: 2px;
-  }
-  .tip-detail {
-    font-size: $font-size-sm;
-    color: $color-text-light;
-
-    @include mixins.mobile-only { display: none; }
-  }
-}
-
-.chapters-list {
   display: flex;
   flex-direction: column;
-  gap: $spacing-md;
+  align-items: center;
+  gap: 2px;
+  transition: all $transition-base;
+  color: $color-text-light;
+
+  &:hover {
+    background: rgba(45, 90, 61, 0.06);
+    color: $color-primary;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
+    color: $color-text-on-dark;
+    box-shadow: 0 2px 8px rgba(45, 90, 61, 0.25);
+  }
 }
 
-.chapter-card {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: $spacing-lg;
-  padding: $spacing-lg;
-  background-color: $color-bg;
-  border-radius: $radius-md;
-  border: 1px solid $color-border-light;
+.switcher-tab-title {
+  font-size: $font-size-base;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.switcher-tab-en {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+// ========== 内容区：3 板块叠加切换（v-show + opacity 保留浏览位置） ==========
+.section-main {
   position: relative;
+  margin-top: $spacing-lg;
+  margin-bottom: $spacing-2xl;
+  min-height: 600px;
+}
+
+.section-layer {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transition: opacity 0.35s ease;
+
+  &.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    position: relative;
+  }
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: $spacing-xl;
+  padding-bottom: $spacing-lg;
+  border-bottom: 1px solid $color-border-light;
+
+  .section-title {
+    font-size: $font-size-2xl;
+    font-family: $font-serif;
+    color: $color-primary;
+    letter-spacing: 4px;
+    margin-bottom: $spacing-sm;
+  }
+
+  .section-desc {
+    font-size: $font-size-sm;
+    color: $color-text-light;
+    line-height: 1.9;
+    max-width: 720px;
+    margin: 0 auto;
+
+    strong {
+      color: $color-primary;
+      font-weight: 600;
+    }
+  }
+}
+
+// ========== 案例库 ==========
+.case-cat-tabs {
+  display: flex;
+  justify-content: center;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-xl;
+  flex-wrap: wrap;
+}
+
+.case-cat-tab {
+  appearance: none;
+  border: 1px solid $color-border;
+  background: $color-bg-white;
+  cursor: pointer;
+  padding: $spacing-xs $spacing-lg;
+  border-radius: 999px;
+  font-size: $font-size-sm;
+  color: $color-text-regular;
+  letter-spacing: 2px;
   transition: all $transition-base;
 
   &:hover {
-    border-color: rgba(201,169,97,0.5);
-    background-color: $color-bg-white;
-    box-shadow: $shadow-sm;
+    border-color: $color-gold;
+    color: $color-primary;
   }
 
-  @include mixins.mobile-only {
-    grid-template-columns: 1fr;
-    gap: $spacing-sm;
-  }
-
-  .chapter-left {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, $color-primary-dark, $color-primary);
-    border-radius: $radius-sm;
-    padding: $spacing-md;
+  &.active {
+    background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
     color: $color-text-on-dark;
-
-    .chapter-no {
-      font-family: $font-serif;
-      font-size: $font-size-base;
-      color: $color-gold;
-      letter-spacing: 1px;
-      margin-bottom: $spacing-xs;
-      font-weight: 700;
-    }
-    .chapter-roman {
-      font-size: 22px;
-      font-weight: 700;
-      color: $color-text-on-dark;
-      letter-spacing: 1px;
-    }
-  }
-
-  .chapter-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .chapter-head {
-    display: flex;
-    align-items: baseline;
-    gap: $spacing-md;
-    margin-bottom: $spacing-sm;
-    flex-wrap: wrap;
-
-    .chapter-title {
-      font-size: $font-size-lg;
-      color: $color-primary;
-      letter-spacing: 2px;
-    }
-
-    .chapter-articles {
-      font-size: $font-size-xs;
-      color: $color-gold;
-      padding: 2px 8px;
-      border: 1px solid rgba(201,169,97,0.5);
-      border-radius: 3px;
-    }
-  }
-
-  .chapter-desc {
-    font-size: $font-size-sm;
-    color: $color-text-regular;
-    line-height: 1.9;
-    text-align: justify;
+    border-color: transparent;
   }
 }
 
-// ========== 核心价值 ==========
-.value-grid {
+.case-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: $spacing-lg;
@@ -958,52 +775,233 @@ onUnmounted(() => {
   }
 }
 
-.value-card {
-  background: linear-gradient(180deg, $color-bg-white 0%, $color-bg 100%);
+.case-card {
+  background: $color-bg-white;
   border: 1px solid $color-border-light;
   border-radius: $radius-md;
-  padding: $spacing-xl $spacing-lg;
-  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   transition: all $transition-base;
 
   &:hover {
-    transform: translateY(-4px);
-    box-shadow: $shadow-md;
-    border-color: rgba(201,169,97,0.5);
+    border-color: rgba(201, 169, 97, 0.5);
+    box-shadow: $shadow-sm;
   }
+}
 
-  .value-header {
+// 案例图片
+.case-card-images {
+  display: flex;
+  gap: 2px;
+  height: 200px;
+
+  .case-card-img {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-width: 0;
+  }
+}
+
+// 案例头部
+.case-card-head {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: $spacing-md $spacing-lg;
+  border-bottom: 1px dashed $color-border-light;
+
+  .case-card-no {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
+    color: $color-text-on-dark;
+    font-size: $font-size-xs;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border-radius: 3px;
+  }
+}
+
+.case-card-title {
+  font-size: $font-size-base;
+  font-family: $font-serif;
+  color: $color-primary-dark;
+  letter-spacing: 1px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+// 元信息
+.case-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm $spacing-lg;
+  padding: $spacing-sm $spacing-lg;
+  background: $color-bg;
+
+  .meta-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: $spacing-md;
-
-    .value-seal {
-      opacity: 0.9;
-    }
-
-    .value-en {
-      font-size: $font-size-xs;
-      color: $color-text-light;
-      letter-spacing: 1px;
-      font-style: italic;
-    }
+    gap: 6px;
+    font-size: $font-size-xs;
   }
 
-  .value-title {
-    font-size: $font-size-lg;
+  .meta-label {
+    color: $color-text-light;
+    flex-shrink: 0;
+  }
+
+  .meta-value {
     color: $color-primary;
+    font-weight: 500;
+  }
+}
+
+// 案情/处理结果/典型意义 模块
+.case-card-mod {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: $spacing-sm $spacing-lg;
+  border-left: 3px solid $color-border;
+  margin-left: $spacing-lg;
+
+  .case-card-label {
+    font-size: $font-size-xs;
+    font-weight: 700;
     letter-spacing: 2px;
-    margin-bottom: $spacing-sm;
-    padding-bottom: $spacing-sm;
-    border-bottom: 1px solid rgba(201,169,97,0.25);
+    color: $color-text-light;
   }
 
-  .value-desc {
+  p {
+    margin: 0;
+    font-size: $font-size-sm;
+    line-height: 1.8;
+    color: $color-text-regular;
+    text-align: justify;
+  }
+
+  &.case-card-mod--insight {
+    border-left-color: $color-gold;
+
+    .case-card-label { color: $color-gold; }
+    p { color: $color-primary-dark; font-weight: 500; }
+  }
+}
+
+// 图源
+.case-card-source {
+  padding: $spacing-xs $spacing-lg $spacing-sm;
+  font-size: 11px;
+  color: $color-text-light;
+  text-align: right;
+  border-top: 1px dashed $color-border-light;
+}
+
+// ========== 资源库 ==========
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $spacing-lg;
+
+  @include mixins.mobile-only {
+    grid-template-columns: 1fr;
+  }
+}
+
+.res-card {
+  display: flex;
+  gap: $spacing-md;
+  background: $color-bg-white;
+  border: 1px solid $color-border-light;
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+  transition: all $transition-base;
+
+  &:hover {
+    border-color: rgba(201, 169, 97, 0.5);
+    box-shadow: $shadow-sm;
+    transform: translateY(-2px);
+  }
+
+  .res-card-icon {
+    flex-shrink: 0;
+    width: 56px; height: 56px;
+    border-radius: $radius-sm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(45, 90, 61, 0.08);
+    color: $color-primary;
+  }
+
+  &.res-card--law .res-card-icon {
+    color: $color-gold;
+    background: rgba(201, 169, 97, 0.08);
+  }
+  &.res-card--video .res-card-icon {
+    color: #5a9b6e;
+    background: rgba(90, 155, 110, 0.08);
+  }
+  &.res-card--book .res-card-icon {
+    color: $color-primary-dark;
+    background: rgba(45, 90, 61, 0.08);
+  }
+  &.res-card--lecture .res-card-icon {
+    color: #a8893f;
+    background: rgba(168, 137, 63, 0.08);
+  }
+
+  .res-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .res-card-type {
+    font-size: $font-size-xs;
+    color: $color-gold;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+
+  .res-card-title {
+    font-size: $font-size-base;
+    font-family: $font-serif;
+    color: $color-primary-dark;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .res-card-desc {
     font-size: $font-size-sm;
     color: $color-text-regular;
-    line-height: 2;
+    line-height: 1.8;
+    margin: 0;
     text-align: justify;
+  }
+
+  .res-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: $spacing-xs;
+    padding-top: $spacing-xs;
+    border-top: 1px dashed $color-border-light;
+
+    .res-card-source {
+      font-size: $font-size-xs;
+      color: $color-text-light;
+    }
+    .res-card-action {
+      font-size: $font-size-xs;
+      color: $color-primary;
+      font-weight: 600;
+    }
   }
 }
 
@@ -1021,5 +1019,279 @@ onUnmounted(() => {
     color: $color-text-light;
     letter-spacing: 3px;
   }
+}
+
+// ========== 法典知识库 ==========
+// 一级 tab：5 编
+.vol-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: $spacing-lg;
+  padding: 6px;
+  background: $color-bg-white;
+  border: 1px solid $color-border-light;
+  border-radius: $radius-md;
+  box-shadow: $shadow-sm;
+
+  @include mixins.mobile-only {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+}
+
+.vol-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: $spacing-sm $spacing-xs;
+  border-radius: $radius-sm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all $transition-base;
+  color: $color-text-light;
+
+  &:hover {
+    background: rgba(45, 90, 61, 0.06);
+    color: $color-primary;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
+    color: $color-text-on-dark;
+    box-shadow: 0 2px 8px rgba(45, 90, 61, 0.25);
+
+    .vol-tab-no { color: $color-gold; }
+    .vol-tab-en { color: rgba(248, 246, 240, 0.65); }
+  }
+}
+
+.vol-tab-no {
+  font-size: $font-size-xs;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: $color-primary-dark;
+}
+
+.vol-tab-title {
+  font-size: $font-size-sm;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.vol-tab-en {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: $color-text-light;
+}
+
+// 二级：章节列表
+.ch-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  margin-top: $spacing-lg;
+}
+
+.ch-item {
+  background: $color-bg-white;
+  border: 1px solid $color-border-light;
+  border-radius: $radius-md;
+  overflow: hidden;
+  transition: all $transition-base;
+
+  &.expanded {
+    border-color: rgba(201, 169, 97, 0.55);
+    box-shadow: $shadow-sm;
+  }
+}
+
+// 章节头部
+.ch-head {
+  appearance: none;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: $spacing-md $spacing-lg;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  text-align: left;
+  transition: background $transition-base;
+
+  &:hover {
+    background: rgba(201, 169, 97, 0.06);
+  }
+
+  .ch-item.expanded & {
+    background: linear-gradient(90deg, rgba(45, 90, 61, 0.04) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(201, 169, 97, 0.3);
+  }
+}
+
+.ch-head-left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ch-no {
+  flex-shrink: 0;
+  font-size: $font-size-xs;
+  font-weight: 700;
+  color: $color-gold;
+  padding: 3px 8px;
+  border: 1px solid rgba(201, 169, 97, 0.5);
+  border-radius: 4px;
+  background: rgba(201, 169, 97, 0.08);
+  letter-spacing: 1px;
+}
+
+.ch-title {
+  font-size: $font-size-base;
+  font-family: $font-serif;
+  color: $color-primary-dark;
+  letter-spacing: 2px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ch-head-right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  flex-shrink: 0;
+}
+
+.ch-article {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  letter-spacing: 0.5px;
+  font-family: $font-serif;
+
+  @include mixins.mobile-only {
+    display: none;
+  }
+}
+
+.ch-toggle-icon {
+  color: $color-text-light;
+  transition: transform $transition-base;
+
+  .ch-item.expanded & {
+    transform: rotate(180deg);
+    color: $color-primary;
+  }
+}
+
+// 展开内容
+.ch-body {
+  padding: $spacing-md $spacing-lg $spacing-lg;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.ch-mod {
+  position: relative;
+  padding-left: $spacing-md;
+  border-left: 3px solid $color-border;
+
+  &.ch-mod--plain        { border-left-color: #5a9b6e; }
+  &.ch-mod--case         { border-left-color: #a8893f; }
+  &.ch-mod--fact         { border-left-color: #7a8a4f; }
+  &.ch-mod--ruling       { border-left-color: #8b4a3a; }
+  &.ch-mod--significance { border-left-color: #2d5a3d; }
+  &.ch-mod--action       { border-left-color: $color-primary; }
+}
+
+.ch-mod-head {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-xs;
+
+  .ch-mod-icon { flex-shrink: 0; }
+  .ch-mod-label {
+    font-size: $font-size-xs;
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  .ch-mod--plain &        { color: #5a9b6e; }
+  .ch-mod--case &         { color: #8d6f30; }
+  .ch-mod--fact &         { color: #617038; }
+  .ch-mod--ruling &       { color: #6b3829; }
+  .ch-mod--significance & { color: #2d5a3d; }
+  .ch-mod--action &       { color: $color-primary; }
+}
+
+.ch-mod-text {
+  font-size: $font-size-sm;
+  line-height: 1.9;
+  color: $color-text-regular;
+  text-align: justify;
+  margin: 0;
+}
+
+.ch-action-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: $font-size-sm;
+    line-height: 1.7;
+    color: $color-text-regular;
+  }
+
+  .ch-action-check {
+    flex-shrink: 0;
+    color: $color-primary;
+    font-weight: 700;
+    line-height: 1.7;
+  }
+}
+
+// 章节切换过渡
+.vol-fade-enter-active,
+.vol-fade-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.vol-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.vol-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+// 章节展开过渡
+.ch-expand-enter-active,
+.ch-expand-leave-active {
+  transition: opacity 0.3s ease, max-height 0.4s ease;
+  overflow: hidden;
+  max-height: 2400px;
+}
+.ch-expand-enter-from,
+.ch-expand-leave-to {
+  opacity: 0;
+  max-height: 0;
 }
 </style>

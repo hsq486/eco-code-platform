@@ -32,19 +32,6 @@ const routes = [
     meta: { title: '地方实践' }
   },
   {
-    // ★ 数字博物馆：独立模块，懒加载，后续 Three.js 在此扩展
-    path: '/museum',
-    name: 'Museum',
-    component: () => import('@/views/museum/index.vue'),
-    meta: { title: '数字博物馆' }
-  },
-  {
-    path: '/education',
-    name: 'Education',
-    component: () => import('@/views/Placeholder.vue'),
-    meta: { title: '科普教育' }
-  },
-  {
     // ★ DIY生态瓶：交互工具页
     path: '/diy',
     name: 'DiyBottle',

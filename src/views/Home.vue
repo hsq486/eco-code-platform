@@ -47,30 +47,6 @@ const cards = [
     `
   },
   {
-    path: '/museum',
-    title: '数字博物馆',
-    desc: '沉浸式数字博物馆模块，后续接入 Three.js 三维展示',
-    icon: `
-      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-        <rect x="6" y="14" width="36" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M20 20l10 6-10 6z" fill="currentColor" />
-      </svg>
-    `
-  },
-  {
-    path: '/education',
-    title: '科普教育',
-    desc: '开展生态法典普法宣传与生态文明知识普及教育',
-    icon: `
-      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-        <path d="M24 10 L 12 18 L 12 30 L 24 38 L 36 30 L 36 18 Z" fill="none" stroke="currentColor" stroke-width="2" />
-        <line x1="24" y1="10" x2="24" y2="22" stroke="currentColor" stroke-width="2" />
-        <line x1="16" y1="22" x2="32" y2="22" stroke="currentColor" stroke-width="2" />
-        <line x1="16" y1="30" x2="32" y2="30" stroke="currentColor" stroke-width="2" />
-      </svg>
-    `
-  },
-  {
     path: '/diy',
     title: 'DIY生态瓶',
     desc: '选择材料组合专属生态瓶，体验微观生态循环',
