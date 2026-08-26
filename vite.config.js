@@ -11,9 +11,25 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // 使用现代异步 API 替代 legacy JS API，大幅提升 SCSS 编译性能
+        api: 'modern-async'
+      }
+    }
+  },
   server: {
     port: 5173,
-    open: true
+    open: true,
+    // 允许监听项目根目录外的文件（如 node_modules 在其他盘）
+    fs: {
+      strict: false
+    }
+  },
+  optimizeDeps: {
+    // 预构建 echarts，避免首次访问地图页面时卡顿
+    include: ['echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers', 'vue', 'vue-router']
   },
   build: {
     chunkSizeWarningLimit: 1000,

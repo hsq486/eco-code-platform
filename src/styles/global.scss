@@ -100,3 +100,16 @@ h6 {
     background: $color-primary;
   }
 }
+
+// ---------- 页面切换过渡 ----------
+// App.vue 中 <transition name="page" mode="out-in"> 需要这些类
+// mode="out-in"：旧组件先淡出，完成后新组件再淡入
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}

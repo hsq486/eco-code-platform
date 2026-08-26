@@ -11,7 +11,7 @@ import Footer from '@/components/Footer.vue'
   <main class="app-main">
     <!-- 路由出口：页面级组件在此渲染 -->
     <router-view v-slot="{ Component }">
-      <transition name="page" mode="out-in">
+      <transition name="page">
         <component :is="Component" />
       </transition>
     </router-view>

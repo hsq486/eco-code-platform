@@ -7,6 +7,7 @@
 import { ref, computed } from 'vue'
 import { volumes } from '@/config/codeKnowledgeConfig'
 import { caseCategories, caseLibraryData } from '@/config/caseLibraryConfig'
+import { resourceSections, resourceLibraryData, extraDownloads } from '@/config/resourceLibraryConfig'
 import { assetUrl } from '@/utils/assets'
 
 // ---------- 板块切换器 ----------
@@ -45,6 +46,13 @@ const switchVolume = (no) => {
   expandedChapter.value = vol && vol.chapters.length ? vol.chapters[0].id : null
 }
 
+// ---------- 下载法典 PDF ----------
+const downloadToast = ref('')
+const onDownloadClick = () => {
+  downloadToast.value = '下载开始，请留意浏览器下载提示'
+  setTimeout(() => { downloadToast.value = '' }, 3000)
+}
+
 // 章节展开/收起
 const toggleChapter = (id) => {
   expandedChapter.value = expandedChapter.value === id ? null : id
@@ -66,74 +74,111 @@ const currentCases = computed(() =>
 )
 
 // ---------- 生态普法资源库 ----------
-// 按类型分类：法律文本(law) · 普法视频(video) · 读物手册(book) · 公益讲座(lecture)
-const resources = [
-  {
-    id: 'r1',
-    type: 'law',
-    typeLabel: '法律文本',
-    title: '《中华人民共和国生态环境法典》全文',
-    desc: '法典5编43章1044条正式文本，含目录、立法说明与条文对照表，是学习与适用法典的根本依据。',
-    source: '全国人大常委会',
-    action: '在线查阅'
-  },
-  {
-    id: 'r2',
-    type: 'law',
-    title: '《生态环境法典》条文释义与适用指南',
-    desc: '由立法专家与司法实务人员共同编写，逐条解读立法背景、适用要点与典型案例，配套新旧条文对照表。',
-    source: '中国环境出版社',
-    action: '在线查阅'
-  },
-  {
-    id: 'r3',
-    type: 'video',
-    title: '《法典五分钟》系列普法短视频',
-    desc: '面向公众的5分钟短视频系列，每集聚焦一个法典核心制度（环评、排污许可、损害赔偿等），用案例讲解法条。',
-    source: '生态环境部宣传教育中心',
-    action: '观看视频'
-  },
-  {
-    id: 'r4',
-    type: 'video',
-    title: '《美丽中国·法典护航》纪录片',
-    desc: '10集纪录片，记录法典施行后全国各地的生态文明实践案例，含青海、广东、云南等多地真实故事。',
-    source: '中央广播电视总台',
-    action: '观看视频'
-  },
-  {
-    id: 'r5',
-    type: 'book',
-    title: '《公民生态环境行为手册》',
-    desc: '面向公民的生活普法读物，从出行、消费、垃圾分类、节能等方面讲解法典义务与可行动方案。',
-    source: '生态环境部',
-    action: '下载手册'
-  },
-  {
-    id: 'r6',
-    type: 'book',
-    title: '《企业环境合规指南》',
-    desc: '面向企业的合规手册，含排污许可、环评、损害赔偿、按日计罚、双罚制等核心制度合规要点与风险清单。',
-    source: '中华全国工商业联合会',
-    action: '下载手册'
-  },
-  {
-    id: 'r7',
-    type: 'lecture',
-    title: '全国生态日主题普法讲座',
-    desc: '每年8月15日全国生态日前后举办的线上线下结合讲座，邀请立法专家、法官、检察官讲解法典新规与典型案例。',
-    source: '各地中级人民法院',
-    action: '预约讲座'
-  },
-  {
-    id: 'r8',
-    type: 'lecture',
-    title: '"送法进企业·进社区·进校园"巡回讲座',
-    desc: '面向企业、社区、学校三类重点群体的流动普法讲座，结合属地真实案例讲解法典义务与法律风险。',
-    source: '司法部普法与依法治理局',
-    action: '预约讲座'
+// 数据从 src/config/resourceLibraryConfig.js 引入
+// 7 类中只启用 enabled=true 的两类（普法海报 / 互动题库）纵向堆叠呈现
+const activeResSections = computed(() =>
+  resourceSections.filter(s => s.enabled)
+)
+const resItemsBySection = computed(() => {
+  const map = {}
+  activeResSections.value.forEach(s => { map[s.id] = [] })
+  resourceLibraryData.forEach(r => {
+    if (map[r.section]) map[r.section].push(r)
+  })
+  return map
+})
+
+// ---------- 资源预览 Modal（海报大图） ----------
+const previewModal = ref(null)  // { resource: object, kind: 'poster' | 'quiz' }
+const openPosterPreview = (r) => { previewModal.value = { resource: r, kind: 'poster' } }
+const closePreview = () => { previewModal.value = null }
+
+// ---------- 互动题库答题 Modal ----------
+// quizState 结构：
+//  { resource, idx: 当前题目索引, answers: [index/null], submitted: bool, score: number }
+const quizState = ref(null)
+const openQuiz = (r) => {
+  const total = r.questions?.length ?? 0
+  quizState.value = {
+    resource: r,
+    idx: 0,
+    answers: new Array(total).fill(null),
+    submitted: false,
+    score: 0,
   }
-]
+}
+const closeQuiz = () => { quizState.value = null }
+const currentQuizQuestion = computed(() => {
+  if (!quizState.value) return null
+  return quizState.value.resource.questions?.[quizState.value.idx] ?? null
+})
+const quizTotal = computed(() => quizState.value?.answers?.length ?? 0)
+const setQuizAnswer = (val) => {
+  if (!quizState.value || quizState.value.submitted) return
+  quizState.value.answers[quizState.value.idx] = val
+}
+const quizPrev = () => {
+  if (!quizState.value) return
+  quizState.value.idx = Math.max(0, quizState.value.idx - 1)
+}
+const quizNext = () => {
+  if (!quizState.value) return
+  quizState.value.idx = Math.min(quizTotal.value - 1, quizState.value.idx + 1)
+}
+const quizSubmit = () => {
+  if (!quizState.value) return
+  let correct = 0
+  quizState.value.resource.questions.forEach((q, i) => {
+    if (quizState.value.answers[i] === q.answer) correct++
+  })
+  quizState.value.score = correct
+  quizState.value.submitted = true
+}
+const quizRestart = () => {
+  if (!quizState.value) return
+  const r = quizState.value.resource
+  const total = r.questions?.length ?? 0
+  quizState.value = {
+    resource: r, idx: 0, answers: new Array(total).fill(null),
+    submitted: false, score: 0,
+  }
+}
+
+// 通用下载（带 Toast 提示）
+const triggerDownload = (filePath, fileName) => {
+  if (!filePath) return
+  const url = assetUrl(filePath)
+  // 尝试走 a[download] 触发下载
+  const a = document.createElement('a')
+  a.href = url
+  if (fileName) a.download = fileName
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  downloadToast.value = '下载开始，请留意浏览器下载提示'
+  setTimeout(() => { downloadToast.value = '' }, 3000)
+}
+
+// 更多资料：多文件弹窗（微视频选集）
+const videoListState = ref(null) // { label, files }
+const openVideoList = (item) => {
+  videoListState.value = { label: item.label, files: item.files }
+}
+const closeVideoList = () => { videoListState.value = null }
+const downloadVideo = (file, name) => {
+  triggerDownload(file, name + '.mp4')
+}
+
+// 更多资料按钮图标
+const extraDlIcon = (id) => {
+  const icons = {
+    manual: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 3 H15 L19 7 V20 H6 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 3 V7 H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12 H16 M9 15 H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    lesson: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 5 H20 V19 H4 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9 H16 M8 12 H16 M8 15 H13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    videos: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 10 L15 12 L11 14 Z" fill="currentColor"/></svg>',
+  }
+  return icons[id] || ''
+}
 </script>
 
 <template>
@@ -210,6 +255,22 @@ const resources = [
         </button>
       </div>
     </section>
+
+    <!-- ========== 法典原文下载 ========== -->
+    <div class="download-bar container">
+      <a
+        class="download-btn"
+        :href="assetUrl('/中华人民共和国生态环境法典.pdf')"
+        download="中华人民共和国生态环境法典.pdf"
+        @click="onDownloadClick"
+      >
+        <svg class="download-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>下载生态环境法典原文</span>
+        <span class="download-sub">PDF · 全文 1044 条</span>
+      </a>
+    </div>
 
     <!-- ========== 内容区：3 板块叠加切换（v-show + opacity 保留浏览位置） ========== -->
     <main class="section-main container">
@@ -436,47 +497,155 @@ const resources = [
         </div>
       </section>
 
-      <!-- 板块三：生态普法资源库 -->
+      <!-- 板块三：生态普法资源库（纵向堆叠 2 段） -->
       <section
         class="section-layer"
         :class="{ 'is-active': activeSection === 'resources' }"
         :aria-hidden="activeSection !== 'resources'"
       >
+        <div
+          v-for="sec in activeResSections"
+          :key="sec.id"
+          class="res-section"
+        >
+          <!-- 段标题 + 金色装饰条 -->
+          <div class="res-section-header">
+            <div class="res-section-title">
+              <span class="res-section-no">#{{ activeResSections.indexOf(sec) + 1 }}</span>
+              <h2 class="res-section-h2">{{ sec.title }}</h2>
+              <span class="res-section-en">{{ sec.enTitle }}</span>
+            </div>
+            <p v-if="sec.sub" class="res-section-sub">{{ sec.sub }}</p>
+            <svg class="res-section-deco" viewBox="0 0 300 4" width="300" height="4" aria-hidden="true">
+              <line x1="0" y1="2" x2="300" y2="2" stroke="#c9a961" stroke-width="0.8" opacity="0.6"/>
+              <circle cx="150" cy="2" r="2.5" fill="#c9a961"/>
+            </svg>
+          </div>
 
-        <div class="res-grid">
-          <article
-            v-for="r in resources"
-            :key="r.id"
-            class="res-card"
-            :class="'res-card--' + r.type"
-          >
-            <div class="res-card-icon">
-              <svg v-if="r.type === 'law'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <path d="M3 6 L 21 6 L 21 8 L 3 8 Z M 11 8 L 13 8 L 13 18 L 17 18 L 17 20 L 7 20 L 7 18 L 11 18 Z" fill="currentColor"/>
-              </svg>
-              <svg v-else-if="r.type === 'video'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M10 10 L 16 12 L 10 14 Z" fill="currentColor"/>
-              </svg>
-              <svg v-else-if="r.type === 'book'" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <path d="M4 4 L 12 6 L 20 4 L 20 18 L 12 20 L 4 18 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <line x1="12" y1="6" x2="12" y2="20" stroke="currentColor" stroke-width="1.6"/>
-              </svg>
-              <svg v-else viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M5 8 L 9 10 M 15 10 L 19 8 M 5 16 L 9 14 M 15 14 L 19 16 M 12 3 L 12 6 M 12 18 L 12 21" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              </svg>
-            </div>
-            <div class="res-card-body">
-              <span class="res-card-type">{{ r.typeLabel }}</span>
-              <h3 class="res-card-title">{{ r.title }}</h3>
-              <p class="res-card-desc">{{ r.desc }}</p>
-              <div class="res-card-meta">
-                <span class="res-card-source">{{ r.source }}</span>
-                <span class="res-card-action">{{ r.action }}</span>
+          <!-- 普法海报 2 列居中卡片 -->
+          <div v-if="sec.id === 'posters'" class="res-grid res-grid--posters">
+            <article
+              v-for="r in resItemsBySection.posters"
+              :key="r.id"
+              class="res-card res-card--poster"
+            >
+              <div
+                class="res-card-cover"
+                @click="openPosterPreview(r)"
+              >
+                <img
+                  v-if="r.cover"
+                  class="res-card-img"
+                  :src="assetUrl(r.cover)"
+                  :alt="r.title"
+                  loading="lazy"
+                />
+                <div class="res-card-cover-mask">
+                  <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M11 7 L11 17 L18 12 Z" fill="currentColor"/>
+                  </svg>
+                  <span>预览海报</span>
+                </div>
               </div>
-            </div>
-          </article>
+              <div class="res-card-body">
+                <span class="res-card-type res-card-type--poster">{{ r.typeLabel }}</span>
+                <h3 class="res-card-title">{{ r.title }}</h3>
+                <p class="res-card-desc">{{ r.desc }}</p>
+                <div class="res-card-meta">
+                  <span class="res-card-source">{{ r.source }}</span>
+                  <span class="res-card-format">{{ r.format }} · {{ r.size }}</span>
+                </div>
+                <div class="res-card-actions">
+                  <button class="btn btn--ghost" @click="openPosterPreview(r)">预览</button>
+                  <button
+                    class="btn btn--primary"
+                    @click="triggerDownload(r.file, r.title + '.' + r.format.toLowerCase())"
+                  >下载</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- 互动题库 卡片 -->
+          <div v-else-if="sec.id === 'quizzes'" class="res-grid res-grid--quiz">
+            <article
+              v-for="r in resItemsBySection.quizzes"
+              :key="r.id"
+              class="res-card res-card--quiz"
+            >
+              <div class="res-card-cover res-card-cover--quiz">
+                <!-- 装饰：左上角问号气泡 -->
+                <svg class="quiz-deco quiz-deco--bl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+                  <path d="M16 14 Q10 14 10 20 L10 42 Q10 48 16 48 L26 48 L34 56 L34 48 L52 48 Q58 48 58 42 L58 20 Q58 14 52 14 Z"
+                        fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35"/>
+                  <path d="M26 30 Q26 24 32 24 Q38 24 38 29 Q38 33 33 34 L33 38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                  <circle cx="33" cy="43" r="1.8" fill="currentColor" opacity="0.5"/>
+                </svg>
+                <!-- 装饰：右下角对勾圆 -->
+                <svg class="quiz-deco quiz-deco--tr" viewBox="0 0 60 60" width="60" height="60" aria-hidden="true">
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+                  <path d="M20 30 L27 37 L42 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+                </svg>
+                <div class="quiz-cover-illus">
+                  <div class="quiz-cover-badge">
+                    <span class="quiz-cover-num">{{ r.questions?.length ?? 0 }}</span>
+                    <span class="quiz-cover-unit">道题</span>
+                  </div>
+                  <div class="quiz-cover-tags">
+                    <span class="quiz-tag">单选 14</span>
+                    <span class="quiz-tag">判断 5</span>
+                  </div>
+                </div>
+              </div>
+              <div class="res-card-body">
+                <span class="res-card-type res-card-type--quiz">{{ r.typeLabel }}</span>
+                <h3 class="res-card-title">{{ r.title }}</h3>
+                <p class="res-card-desc">{{ r.desc }}</p>
+                <div class="res-card-meta">
+                  <span class="res-card-source">{{ r.source }}</span>
+                  <span class="res-card-format">{{ r.format }} · {{ r.size }}</span>
+                </div>
+                <div class="res-card-actions">
+                  <button class="btn btn--ghost" @click="openQuiz(r)">开始答题</button>
+                  <button
+                    class="btn btn--primary"
+                    @click="triggerDownload(r.file, r.title + '.' + r.format.toLowerCase())"
+                  >下载文档</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 更多资料下载条 -->
+        <div class="extra-downloads">
+          <div class="extra-downloads-h">
+            <svg viewBox="0 0 120 3" width="120" height="3" aria-hidden="true" class="extra-downloads-line">
+              <line x1="0" y1="1.5" x2="120" y2="1.5" stroke="#c9a961" stroke-width="0.8" opacity="0.5"/>
+            </svg>
+            <span class="extra-downloads-title">更多资料下载</span>
+            <svg viewBox="0 0 120 3" width="120" height="3" aria-hidden="true" class="extra-downloads-line">
+              <line x1="0" y1="1.5" x2="120" y2="1.5" stroke="#c9a961" stroke-width="0.8" opacity="0.5"/>
+            </svg>
+          </div>
+          <div class="extra-downloads-grid">
+            <button
+              v-for="item in extraDownloads"
+              :key="item.id"
+              class="extra-dl-btn"
+              @click="item.files ? openVideoList(item) : triggerDownload(item.file, item.fileName)"
+            >
+              <span class="extra-dl-icon" v-html="extraDlIcon(item.id)" />
+              <span class="extra-dl-text">
+                <span class="extra-dl-label">{{ item.label }}</span>
+                <span class="extra-dl-format">{{ item.format }}{{ item.files ? ' · ' + item.files.length + ' 集' : '' }}</span>
+              </span>
+              <svg class="extra-dl-arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </section>
     </main>
@@ -491,6 +660,237 @@ const resources = [
       <p class="ending-text">生态法典数字传播平台 · 生态法典篇</p>
     </div>
   </div>
+
+  <!-- 下载提示 Toast -->
+  <Transition name="toast-fade">
+    <div v-if="downloadToast" class="download-toast">{{ downloadToast }}</div>
+  </Transition>
+
+  <!-- ========== 海报预览 Modal ========== -->
+  <Transition name="modal-fade">
+    <div
+      v-if="previewModal?.kind === 'poster' && previewModal.resource"
+      class="modal-mask"
+      @click.self="closePreview"
+    >
+      <div class="modal modal--poster">
+        <button class="modal-close" @click="closePreview" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="poster-img-wrap">
+          <img
+            :src="assetUrl(previewModal.resource.cover)"
+            :alt="previewModal.resource.title"
+            class="poster-img"
+          />
+        </div>
+        <div class="poster-footer">
+          <div>
+            <h3 class="poster-title">{{ previewModal.resource.title }}</h3>
+            <p class="poster-meta">
+              {{ previewModal.resource.source }}
+              <span class="dot">·</span>
+              {{ previewModal.resource.format }}
+              <span class="dot">·</span>
+              {{ previewModal.resource.size }}
+            </p>
+          </div>
+          <button
+            class="btn btn--primary"
+            @click="triggerDownload(previewModal.resource.file, previewModal.resource.title + '.' + previewModal.resource.format.toLowerCase())"
+          >下载原始文件</button>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <!-- ========== 互动题库答题 Modal ========== -->
+  <Transition name="modal-fade">
+    <div
+      v-if="quizState"
+      class="modal-mask"
+      @click.self="closeQuiz"
+    >
+      <div class="modal modal--quiz">
+        <button class="modal-close" @click="closeQuiz" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <!-- 未提交：答题界面 -->
+        <template v-if="!quizState.submitted">
+          <div class="quiz-header">
+            <h3 class="quiz-title">{{ quizState.resource.title }}</h3>
+            <div class="quiz-progress">
+              <div class="quiz-progress-text">第 {{ quizState.idx + 1 }} / {{ quizTotal }} 题</div>
+              <div class="quiz-progress-bar">
+                <div
+                  class="quiz-progress-fill"
+                  :style="{ width: ((quizState.idx + 1) / quizTotal * 100) + '%' }"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="quiz-body" v-if="currentQuizQuestion">
+            <div class="quiz-stem">
+              <span class="quiz-qtype" v-if="currentQuizQuestion.type === 'single'">单选</span>
+              <span class="quiz-qtype quiz-qtype--judge" v-else>判断</span>
+              <span class="quiz-stem-text">{{ currentQuizQuestion.stem }}</span>
+            </div>
+
+            <!-- 单选选项 -->
+            <div v-if="currentQuizQuestion.type === 'single'" class="quiz-options">
+              <button
+                v-for="(opt, i) in currentQuizQuestion.options"
+                :key="i"
+                class="quiz-opt"
+                :class="{ 'is-selected': quizState.answers[quizState.idx] === i }"
+                @click="setQuizAnswer(i)"
+              >
+                <span class="quiz-opt-letter">{{ ['A', 'B', 'C', 'D'][i] }}</span>
+                <span class="quiz-opt-text">{{ opt }}</span>
+              </button>
+            </div>
+
+            <!-- 判断选项 -->
+            <div v-else class="quiz-options quiz-options--judge">
+              <button
+                class="quiz-opt quiz-opt--judge"
+                :class="{ 'is-selected': quizState.answers[quizState.idx] === true }"
+                @click="setQuizAnswer(true)"
+              >
+                <span class="quiz-opt-letter">✓</span>
+                <span class="quiz-opt-text">正确</span>
+              </button>
+              <button
+                class="quiz-opt quiz-opt--judge quiz-opt--judge-f"
+                :class="{ 'is-selected': quizState.answers[quizState.idx] === false }"
+                @click="setQuizAnswer(false)"
+              >
+                <span class="quiz-opt-letter">✗</span>
+                <span class="quiz-opt-text">错误</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="quiz-footer">
+            <button
+              class="btn btn--ghost"
+              :disabled="quizState.idx === 0"
+              @click="quizPrev"
+            >上一题</button>
+            <button
+              v-if="quizState.idx < quizTotal - 1"
+              class="btn btn--primary"
+              :disabled="quizState.answers[quizState.idx] === null"
+              @click="quizNext"
+            >下一题</button>
+            <button
+              v-else
+              class="btn btn--primary"
+              :disabled="quizState.answers.includes(null)"
+              @click="quizSubmit"
+            >提交答卷</button>
+          </div>
+        </template>
+
+        <!-- 提交后：结果界面 -->
+        <template v-else>
+          <div class="quiz-result">
+            <div class="quiz-score">
+              <div class="quiz-score-num">{{ quizState.score }}<span class="quiz-score-total">/{{ quizTotal }}</span></div>
+              <div class="quiz-score-label">
+                {{
+                  quizState.score === quizTotal ? '满分！🏆 环保达人' :
+                  quizState.score >= quizTotal * 0.8 ? '优秀 🌟 生态文明标兵' :
+                  quizState.score >= quizTotal * 0.6 ? '及格 🌱 继续加油' :
+                  '未及格 💪 再接再厉'
+                }}
+              </div>
+            </div>
+            <div class="quiz-actions">
+              <button class="btn btn--ghost" @click="quizRestart">重新答题</button>
+              <button
+                class="btn btn--primary"
+                @click="triggerDownload(quizState.resource.file, quizState.resource.title + '.' + quizState.resource.format.toLowerCase())"
+              >下载题库文档</button>
+            </div>
+            <div class="quiz-review">
+              <h4 class="quiz-review-h">答题详情</h4>
+              <div
+                v-for="(q, i) in quizState.resource.questions"
+                :key="i"
+                class="quiz-review-item"
+                :class="{ 'is-correct': quizState.answers[i] === q.answer, 'is-wrong': quizState.answers[i] !== q.answer }"
+              >
+                <div class="quiz-review-head">
+                  <span class="quiz-review-no">{{ i + 1 }}.</span>
+                  <span class="quiz-review-stem">{{ q.stem }}</span>
+                  <span
+                    class="quiz-review-badge"
+                  >{{ quizState.answers[i] === q.answer ? '正确' : '错误' }}</span>
+                </div>
+                <div class="quiz-review-ans" v-if="quizState.answers[i] !== q.answer">
+                  <span>您的答案：
+                    <strong>
+                      {{
+                        q.type === 'single'
+                          ? (quizState.answers[i] == null ? '未作答' : ['A', 'B', 'C', 'D'][quizState.answers[i]])
+                          : (quizState.answers[i] == null ? '未作答' : (quizState.answers[i] ? '正确' : '错误'))
+                      }}
+                    </strong>
+                  </span>
+                  <span class="quiz-review-ans-split"></span>
+                  <span>正确答案：
+                    <strong>
+                      {{ q.type === 'single' ? ['A', 'B', 'C', 'D'][q.answer] : (q.answer ? '正确' : '错误') }}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </Transition>
+
+  <!-- ========== 微视频选集下载 Modal ========== -->
+  <Transition name="modal-fade">
+    <div
+      v-if="videoListState"
+      class="modal-mask"
+      @click.self="closeVideoList"
+    >
+      <div class="modal modal--video-list">
+        <button class="modal-close" @click="closeVideoList" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="video-list-header">
+          <h3 class="video-list-title">{{ videoListState.label }} · 选集下载</h3>
+          <p class="video-list-sub">共 {{ videoListState.files.length }} 集，点击任一集数即可下载对应文件</p>
+        </div>
+        <div class="video-list-body">
+          <button
+            v-for="(f, i) in videoListState.files"
+            :key="i"
+            class="video-list-item"
+            @click="downloadVideo(f.file, f.name)"
+          >
+            <span class="video-list-no">{{ String(i + 1).padStart(2, '0') }}</span>
+            <span class="video-list-name">{{ f.name }}</span>
+            <span class="video-list-dl">下载</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </Transition>
 </template>
 
 <style lang="scss" scoped>
@@ -901,24 +1301,106 @@ const resources = [
   border-top: 1px dashed $color-border-light;
 }
 
-// ========== 资源库 ==========
+// ========== 资源库：纵向堆叠 + 卡片 ==========
+.res-section {
+  margin-bottom: $spacing-2xl;
+
+  &:last-child {
+    margin-bottom: $spacing-xl;
+  }
+}
+
+.res-section-header {
+  text-align: center;
+  margin-bottom: $spacing-2xl;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.res-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-sm;
+}
+
+.res-section-no {
+  font-size: $font-size-sm;
+  color: $color-gold;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.res-section-h2 {
+  font-family: $font-serif;
+  font-size: 28px;
+  color: $color-primary-dark;
+  letter-spacing: 3px;
+  margin: 0;
+}
+
+.res-section-en {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.res-section-sub {
+  max-width: 640px;
+  margin: 0;
+  font-size: $font-size-sm;
+  color: $color-text-regular;
+  line-height: 1.8;
+}
+
+.res-section-deco {
+  margin-top: $spacing-xs;
+}
+
 .res-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: $spacing-lg;
 
-  @include mixins.mobile-only {
-    grid-template-columns: 1fr;
+  // 海报段：2 列居中，卡片更大
+  &.res-grid--posters {
+    grid-template-columns: repeat(2, minmax(0, 500px));
+    justify-content: center;
+    gap: $spacing-xl;
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+  }
+
+  // 题库段：单列居中，宽卡片
+  &.res-grid--quiz {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+  }
+
+  &.res-grid--cards {
+    grid-template-columns: repeat(3, 1fr);
+
+    @media (max-width: 1024px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @include mixins.mobile-only {
+      grid-template-columns: 1fr;
+    }
   }
 }
 
 .res-card {
   display: flex;
-  gap: $spacing-md;
+  flex-direction: column;
   background: $color-bg-white;
   border: 1px solid $color-border-light;
   border-radius: $radius-md;
-  padding: $spacing-lg;
+  overflow: hidden;
   transition: all $transition-base;
 
   &:hover {
@@ -926,82 +1408,849 @@ const resources = [
     box-shadow: $shadow-sm;
     transform: translateY(-2px);
   }
+}
 
-  .res-card-icon {
-    flex-shrink: 0;
-    width: 56px; height: 56px;
-    border-radius: $radius-sm;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(45, 90, 61, 0.08);
-    color: $color-primary;
-  }
+.res-card-cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f0ece0;
 
-  &.res-card--law .res-card-icon {
-    color: $color-gold;
-    background: rgba(201, 169, 97, 0.08);
-  }
-  &.res-card--video .res-card-icon {
-    color: #5a9b6e;
-    background: rgba(90, 155, 110, 0.08);
-  }
-  &.res-card--book .res-card-icon {
-    color: $color-primary-dark;
-    background: rgba(45, 90, 61, 0.08);
-  }
-  &.res-card--lecture .res-card-icon {
-    color: #a8893f;
-    background: rgba(168, 137, 63, 0.08);
+  .res-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
   }
 
-  .res-card-body {
-    flex: 1;
+  .res-card-cover-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(45, 90, 61, 0.55);
+    color: #fff;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-  }
-
-  .res-card-type {
-    font-size: $font-size-xs;
-    color: $color-gold;
-    letter-spacing: 1px;
-    font-weight: 600;
-  }
-
-  .res-card-title {
-    font-size: $font-size-base;
-    font-family: $font-serif;
-    color: $color-primary-dark;
-    letter-spacing: 1px;
-    margin: 0;
-  }
-
-  .res-card-desc {
-    font-size: $font-size-sm;
-    color: $color-text-regular;
-    line-height: 1.8;
-    margin: 0;
-    text-align: justify;
-  }
-
-  .res-card-meta {
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-top: $spacing-xs;
-    padding-top: $spacing-xs;
-    border-top: 1px dashed $color-border-light;
+    justify-content: center;
+    gap: $spacing-xs;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    font-size: $font-size-sm;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
 
-    .res-card-source {
-      font-size: $font-size-xs;
-      color: $color-text-light;
+  &:hover {
+    .res-card-img { transform: scale(1.05); }
+    .res-card-cover-mask { opacity: 1; }
+  }
+}
+
+.res-card-cover--quiz {
+  aspect-ratio: 16 / 9;
+  cursor: default;
+  background: linear-gradient(135deg, #2d5a3d 0%, #1a3c2e 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+
+  // 细网格底纹
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(201, 169, 97, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201, 169, 97, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  // 装饰 SVG
+  .quiz-deco {
+    position: absolute;
+    color: $color-gold;
+
+    &--bl {
+      bottom: -8px;
+      left: -4px;
+      opacity: 0.5;
     }
-    .res-card-action {
-      font-size: $font-size-xs;
+    &--tr {
+      top: -6px;
+      right: -4px;
+      opacity: 0.4;
+      color: #5a9b6e;
+    }
+  }
+
+  .quiz-cover-illus {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-sm;
+  }
+
+  .quiz-cover-badge {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: $color-gold;
+
+    .quiz-cover-num {
+      font-family: $font-serif;
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 12px rgba(201, 169, 97, 0.3);
+    }
+    .quiz-cover-unit {
+      font-size: $font-size-sm;
+      letter-spacing: 2px;
+      opacity: 0.8;
+    }
+  }
+
+  .quiz-cover-tags {
+    display: flex;
+    gap: $spacing-xs;
+  }
+
+  .quiz-tag {
+    padding: 3px 12px;
+    font-size: $font-size-xs;
+    letter-spacing: 1px;
+    border-radius: 999px;
+    background: rgba(201, 169, 97, 0.12);
+    border: 1px solid rgba(201, 169, 97, 0.25);
+    color: rgba(201, 169, 97, 0.9);
+  }
+}
+
+.res-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: $spacing-md $spacing-md $spacing-md;
+  gap: 8px;
+}
+
+.res-card-type {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 10px;
+  font-size: $font-size-xs;
+  letter-spacing: 1px;
+  font-weight: 600;
+  border-radius: 999px;
+
+  &--poster {
+    background: rgba(90, 155, 110, 0.12);
+    color: #3d7a51;
+  }
+  &--quiz {
+    background: rgba(201, 169, 97, 0.15);
+    color: $color-gold;
+  }
+}
+
+.res-card-title {
+  font-size: $font-size-base;
+  font-family: $font-serif;
+  color: $color-primary-dark;
+  letter-spacing: 0.5px;
+  line-height: 1.5;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.res-card-desc {
+  font-size: $font-size-sm;
+  color: $color-text-regular;
+  line-height: 1.8;
+  margin: 0;
+  text-align: justify;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.res-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: $spacing-xs;
+  padding-bottom: $spacing-xs;
+  border-top: 1px dashed $color-border-light;
+  font-size: $font-size-xs;
+
+  .res-card-source {
+    color: $color-text-light;
+  }
+  .res-card-format {
+    color: $color-primary;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+}
+
+.res-card-actions {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+// 通用按钮
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  border-radius: $radius-sm;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all $transition-base;
+  letter-spacing: 0.5px;
+  font-family: inherit;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  &--ghost {
+    background: transparent;
+    color: $color-primary;
+    border-color: rgba(45, 90, 61, 0.35);
+
+    &:hover:not(:disabled) {
+      background: rgba(45, 90, 61, 0.08);
+      border-color: $color-primary;
+    }
+  }
+
+  &--primary {
+    background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
+    color: $color-text-on-dark;
+    box-shadow: 0 2px 8px rgba(45, 90, 61, 0.25);
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(45, 90, 61, 0.35);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+}
+
+// ========== Modal 遮罩 ==========
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 36, 25, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-lg;
+}
+
+.modal {
+  position: relative;
+  background: $color-bg-white;
+  border-radius: $radius-md;
+  box-shadow: $shadow-lg;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(45, 90, 61, 0.1);
+  color: $color-primary-dark;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all $transition-base;
+
+  &:hover {
+    background: $color-primary;
+    color: #fff;
+  }
+}
+
+// ---- 海报预览 Modal ----
+.modal--poster {
+  width: min(820px, 100%);
+}
+
+.poster-img-wrap {
+  background: #f5f1e4;
+  padding: $spacing-lg;
+  overflow: auto;
+  max-height: calc(90vh - 100px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.poster-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: $radius-sm;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.poster-footer {
+  padding: $spacing-md $spacing-lg;
+  border-top: 1px solid $color-border-light;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-md;
+}
+
+.poster-title {
+  font-family: $font-serif;
+  font-size: $font-size-base;
+  color: $color-primary-dark;
+  margin: 0 0 2px;
+  letter-spacing: 1px;
+}
+
+.poster-meta {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  margin: 0;
+
+  .dot {
+    margin: 0 6px;
+    opacity: 0.5;
+  }
+}
+
+// ---- 互动题库答题 Modal ----
+.modal--quiz {
+  width: min(640px, 100%);
+  max-height: 90vh;
+}
+
+.quiz-header {
+  padding: $spacing-lg $spacing-xl 0;
+  border-bottom: 1px solid $color-border-light;
+}
+
+.quiz-title {
+  font-family: $font-serif;
+  font-size: $font-size-lg;
+  color: $color-primary-dark;
+  letter-spacing: 2px;
+  margin: 0 0 $spacing-md;
+}
+
+.quiz-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: $spacing-md;
+}
+
+.quiz-progress-text {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  letter-spacing: 1px;
+}
+
+.quiz-progress-bar {
+  height: 4px;
+  background: rgba(201, 169, 97, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.quiz-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $color-primary-dark, $color-gold);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.quiz-body {
+  padding: $spacing-xl;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.quiz-stem {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-xs;
+  margin-bottom: $spacing-lg;
+}
+
+.quiz-qtype {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  font-size: $font-size-xs;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  font-weight: 600;
+  background: rgba(90, 155, 110, 0.12);
+  color: #3d7a51;
+
+  &--judge {
+    background: rgba(201, 169, 97, 0.15);
+    color: $color-gold;
+  }
+}
+
+.quiz-stem-text {
+  font-size: $font-size-base;
+  color: $color-text;
+  line-height: 1.8;
+  font-weight: 500;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+
+  &--judge {
+    flex-direction: row;
+    gap: $spacing-md;
+
+    .quiz-opt--judge {
+      flex: 1;
+      justify-content: center;
+    }
+    .quiz-opt--judge-f {
+      .is-selected & {
+        border-color: #c25d4a;
+        background: rgba(194, 93, 74, 0.08);
+        color: #c25d4a;
+      }
+    }
+  }
+}
+
+.quiz-opt {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: 10px 14px;
+  background: #faf8f0;
+  border: 1.5px solid $color-border-light;
+  border-radius: $radius-sm;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: $font-size-sm;
+  color: $color-text-regular;
+  transition: all $transition-base;
+
+  &:hover {
+    border-color: rgba(90, 155, 110, 0.4);
+    background: #f5f7ee;
+  }
+
+  &.is-selected {
+    border-color: $color-primary;
+    background: rgba(45, 90, 61, 0.08);
+    color: $color-primary-dark;
+    font-weight: 500;
+  }
+}
+
+.quiz-opt-letter {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(201, 169, 97, 0.15);
+  color: $color-gold;
+  font-weight: 700;
+  font-size: $font-size-xs;
+
+  .is-selected & {
+    background: $color-primary;
+    color: #fff;
+  }
+}
+
+.quiz-opt-text { flex: 1; line-height: 1.6; }
+
+.quiz-footer {
+  padding: $spacing-md $spacing-xl;
+  border-top: 1px solid $color-border-light;
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  background: #fafaf5;
+}
+
+// ---- 答题结果页 ----
+.quiz-result {
+  padding: $spacing-2xl $spacing-xl;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  max-height: 90vh;
+}
+
+.quiz-score {
+  text-align: center;
+  margin-bottom: $spacing-lg;
+}
+
+.quiz-score-num {
+  font-family: $font-serif;
+  font-size: 64px;
+  line-height: 1;
+  color: $color-primary-dark;
+  letter-spacing: 2px;
+  margin-bottom: $spacing-xs;
+
+  .quiz-score-total {
+    font-size: 28px;
+    color: $color-text-light;
+  }
+}
+
+.quiz-score-label {
+  font-size: $font-size-base;
+  color: $color-gold;
+  font-weight: 500;
+  letter-spacing: 2px;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: $spacing-md;
+  margin-bottom: $spacing-xl;
+}
+
+.quiz-review {
+  width: 100%;
+  border-top: 1px dashed $color-border-light;
+  padding-top: $spacing-lg;
+}
+
+.quiz-review-h {
+  font-family: $font-serif;
+  font-size: $font-size-base;
+  color: $color-primary-dark;
+  letter-spacing: 2px;
+  margin: 0 0 $spacing-md;
+}
+
+.quiz-review-item {
+  padding: $spacing-sm $spacing-md;
+  margin-bottom: $spacing-xs;
+  border-radius: $radius-sm;
+  border-left: 3px solid transparent;
+
+  &.is-correct {
+    background: rgba(90, 155, 110, 0.06);
+    border-left-color: #5a9b6e;
+  }
+  &.is-wrong {
+    background: rgba(194, 93, 74, 0.05);
+    border-left-color: #c25d4a;
+  }
+}
+
+.quiz-review-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: $font-size-sm;
+  line-height: 1.7;
+  color: $color-text-regular;
+}
+
+.quiz-review-no {
+  color: $color-text-light;
+  flex-shrink: 0;
+}
+
+.quiz-review-stem {
+  flex: 1;
+}
+
+.quiz-review-badge {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  font-size: $font-size-xs;
+  border-radius: 999px;
+  font-weight: 600;
+
+  .is-correct & {
+    background: rgba(90, 155, 110, 0.15);
+    color: #3d7a51;
+  }
+  .is-wrong & {
+    background: rgba(194, 93, 74, 0.15);
+    color: #c25d4a;
+  }
+}
+
+.quiz-review-ans {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $spacing-sm $spacing-md;
+  margin-top: 4px;
+  margin-left: 28px;
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  line-height: 1.6;
+
+  strong { color: $color-text; }
+
+  &-split {
+    width: 1px;
+    height: 12px;
+    background: $color-border-light;
+  }
+}
+
+// ========== 更多资料下载条 ==========
+.extra-downloads {
+  margin-top: $spacing-2xl;
+  padding-top: $spacing-xl;
+  border-top: 1px dashed $color-border-light;
+}
+
+.extra-downloads-h {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-md;
+  margin-bottom: $spacing-lg;
+}
+
+.extra-downloads-line {
+  flex-shrink: 0;
+}
+
+.extra-downloads-title {
+  font-family: $font-serif;
+  font-size: $font-size-lg;
+  color: $color-primary-dark;
+  letter-spacing: 3px;
+  white-space: nowrap;
+}
+
+.extra-downloads-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $spacing-md;
+
+  @include mixins.mobile-only {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.extra-dl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: 12px 20px;
+  background: $color-bg-white;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all $transition-base;
+  min-width: 200px;
+
+  &:hover {
+    border-color: $color-primary;
+    background: rgba(45, 90, 61, 0.04);
+    transform: translateY(-1px);
+    box-shadow: $shadow-sm;
+
+    .extra-dl-arrow {
       color: $color-primary;
-      font-weight: 600;
+      transform: translateX(3px);
     }
+  }
+}
+
+.extra-dl-icon {
+  flex-shrink: 0;
+  color: $color-gold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.extra-dl-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.extra-dl-label {
+  font-size: $font-size-base;
+  font-family: $font-serif;
+  color: $color-primary-dark;
+  letter-spacing: 1px;
+}
+
+.extra-dl-format {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  letter-spacing: 0.5px;
+}
+
+.extra-dl-arrow {
+  flex-shrink: 0;
+  color: $color-text-light;
+  transition: all $transition-base;
+}
+
+// ---- 视频选集 Modal ----
+.modal--video-list {
+  width: min(560px, 100%);
+  max-height: 80vh;
+}
+
+.video-list-header {
+  padding: $spacing-lg $spacing-xl $spacing-md;
+  border-bottom: 1px solid $color-border-light;
+}
+
+.video-list-title {
+  font-family: $font-serif;
+  font-size: $font-size-lg;
+  color: $color-primary-dark;
+  letter-spacing: 2px;
+  margin: 0 0 4px;
+}
+
+.video-list-sub {
+  font-size: $font-size-xs;
+  color: $color-text-light;
+  margin: 0;
+}
+
+.video-list-body {
+  padding: $spacing-sm $spacing-lg $spacing-lg;
+  overflow-y: auto;
+  max-height: calc(80vh - 100px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.video-list-item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+  padding: 10px $spacing-sm;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: $font-size-sm;
+  color: $color-text-regular;
+  transition: all $transition-base;
+  text-align: left;
+
+  &:hover {
+    background: rgba(45, 90, 61, 0.06);
+    border-color: rgba(45, 90, 61, 0.15);
+    color: $color-primary-dark;
+  }
+}
+
+.video-list-no {
+  flex-shrink: 0;
+  width: 28px;
+  font-family: $font-serif;
+  font-size: $font-size-base;
+  font-weight: 700;
+  color: $color-gold;
+  letter-spacing: 1px;
+}
+
+.video-list-name {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.video-list-dl {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  font-size: $font-size-xs;
+  font-weight: 600;
+  border-radius: 999px;
+  background: rgba(201, 169, 97, 0.12);
+  color: $color-gold;
+  letter-spacing: 1px;
+}
+
+// ---- Modal 过渡 ----
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.25s ease;
+
+  .modal {
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+
+  .modal {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
   }
 }
 
@@ -1293,5 +2542,90 @@ const resources = [
 .ch-expand-leave-to {
   opacity: 0;
   max-height: 0;
+}
+
+// ========== 下载按钮 ==========
+.download-bar {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-sm $spacing-md $spacing-lg;
+}
+
+.download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 28px;
+  background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 100%);
+  color: $color-text-on-dark;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  border-radius: $radius-sm;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all $transition-base;
+  box-shadow: 0 2px 8px rgba(45, 90, 61, 0.25);
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(45, 90, 61, 0.35);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.download-icon {
+  flex-shrink: 0;
+}
+
+.download-sub {
+  font-size: $font-size-xs;
+  opacity: 0.75;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  margin-left: 2px;
+  padding-left: 10px;
+}
+
+// 下载提示 Toast
+.download-toast {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  background: rgba(45, 90, 61, 0.95);
+  color: #fff;
+  font-size: $font-size-sm;
+  border-radius: $radius-sm;
+  box-shadow: $shadow-md;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
+// 响应式
+@media (max-width: 768px) {
+  .download-bar {
+    padding: $spacing-sm;
+  }
+
+  .download-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 </style>
