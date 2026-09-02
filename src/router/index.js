@@ -41,7 +41,7 @@ const routes = [
   {
     path: '/about',
     name: 'About',
-    component: () => import('@/views/Placeholder.vue'),
+    component: () => import('@/views/About.vue'),
     meta: { title: '关于我们' }
   },
   {

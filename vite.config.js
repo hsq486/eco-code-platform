@@ -14,8 +14,8 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        // 使用现代异步 API 替代 legacy JS API，大幅提升 SCSS 编译性能
-        api: 'modern-async'
+        // 使用现代 API 替代 legacy JS API，提升 SCSS 编译性能（Vite 5.4 有效值：legacy/modern/modern-compiler）
+        api: 'modern'
       }
     }
   },
