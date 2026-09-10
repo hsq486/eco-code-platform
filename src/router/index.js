@@ -39,6 +39,13 @@ const routes = [
     meta: { title: 'DIY生态瓶' }
   },
   {
+    // ★ 绿法AI：模拟AI智能普法对话页
+    path: '/green-ai',
+    name: 'GreenAi',
+    component: () => import('@/views/GreenAi.vue'),
+    meta: { title: '绿法AI' }
+  },
+  {
     path: '/about',
     name: 'About',
     component: () => import('@/views/About.vue'),

@@ -9,6 +9,7 @@ export const navMenuList = [
   { title: '发展历程', path: '/history' },
   { title: '地方实践', path: '/practice' },
   { title: 'DIY生态瓶', path: '/diy' },
+  { title: '绿法AI', path: '/green-ai' },
   { title: '关于我们', path: '/about' }
 ]
 
