@@ -188,10 +188,6 @@ const isWelcome = computed(
           <span class="breadcrumb-sep">/</span>
           <span class="breadcrumb-current">绿法AI</span>
         </nav>
-        <div class="banner-badge">
-          <span class="banner-badge-dot" aria-hidden="true"></span>
-          AI 智能普法助手 · 演示版
-        </div>
         <h1 class="banner-title">{{ aiProfile.name }}</h1>
         <p class="banner-en">{{ aiProfile.enName }}</p>
         <div class="banner-divider">
@@ -423,32 +419,6 @@ const isWelcome = computed(
 
 .breadcrumb-sep { opacity: 0.5; }
 .breadcrumb-current { color: $color-gold; }
-
-.banner-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 16px;
-  border: 1px solid rgba(201, 169, 97, 0.55);
-  border-radius: 999px;
-  font-size: $font-size-xs;
-  letter-spacing: 2px;
-  color: $color-gold;
-  margin-bottom: $spacing-md;
-}
-
-.banner-badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: $color-accent;
-  animation: pulse-dot 1.8s ease-in-out infinite;
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(90, 155, 110, 0.5); }
-  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(90, 155, 110, 0); }
-}
 
 .banner-title {
   font-size: $font-size-3xl;
